@@ -530,23 +530,39 @@ export const AiServerAssistantView: React.FC<AiServerAssistantViewProps> = ({
         }
       };
 
+      const sharedCloudRunBase = 'https://ais-pre-qxujvwmfjwomr5bm2vneea-353929929899.us-east1.run.app';
+      const devCloudRunBase = 'https://ais-dev-qxujvwmfjwomr5bm2vneea-353929929899.us-east1.run.app';
+      const isCloudflareOrStaticHost =
+        Boolean(hostname) &&
+        hostname !== 'localhost' &&
+        hostname !== '127.0.0.1' &&
+        !hostname.endsWith('.run.app');
+
       if (storedApiBase && /^https?:\/\//i.test(storedApiBase)) {
         addCandidateBase(storedApiBase);
       }
       if (envApiBase) {
         addCandidateBase(envApiBase);
       }
-      addCandidateBase('');
+      if (!isCloudflareOrStaticHost) {
+        addCandidateBase('');
+      }
       if ((hostname === 'localhost' || hostname === '127.0.0.1') && port !== '3000') {
         addCandidateBase('http://localhost:3000');
       }
-      const sharedCloudRunBase = 'https://ais-pre-qxujvwmfjwomr5bm2vneea-353929929899.us-east1.run.app';
       if (origin !== sharedCloudRunBase) {
         addCandidateBase(sharedCloudRunBase);
+      }
+      if (origin !== devCloudRunBase) {
+        addCandidateBase(devCloudRunBase);
+      }
+      if (isCloudflareOrStaticHost) {
+        addCandidateBase('');
       }
 
       type AiApiPayload = {
         error?: string;
+        missingServerKey?: boolean;
         reply?: string;
         suggestedBuildPrompt?: string;
         plan?: AiServerBuildPlan;
@@ -581,10 +597,36 @@ export const AiServerAssistantView: React.FC<AiServerAssistantViewProps> = ({
           const rawText = await res.text();
           const parsed = parseAiPayload(rawText);
 
-          // If static host returned 405 or HTML 404 (non-JSON), keep trying fallback backend URLs
-          if (!parsed && (res.status === 405 || res.status === 404 || res.status === 403)) {
-            finalResponse = res;
+          const isMissingKeyOrHostFailure =
+            !parsed ||
+            res.status === 405 ||
+            res.status === 404 ||
+            res.status === 403 ||
+            res.status >= 500 ||
+            Boolean(parsed?.missingServerKey) ||
+            /GEMINI_API_KEY|Cloudflare/i.test(parsed?.error || '');
+
+          if (!res.ok && isMissingKeyOrHostFailure && i < candidateBases.length - 1) {
+            if (!finalResponse || (!data && parsed)) {
+              finalResponse = res;
+              data = parsed;
+            }
+            if (base && base === storedApiBase) {
+              try {
+                localStorage.removeItem('primordial_ai_api_base_url_v1');
+              } catch {
+                // ignore
+              }
+            }
             continue;
+          }
+
+          if (res.ok && parsed && !parsed.error && base && /^https?:\/\//i.test(base)) {
+            try {
+              localStorage.setItem('primordial_ai_api_base_url_v1', base);
+            } catch {
+              // ignore
+            }
           }
 
           finalResponse = res;

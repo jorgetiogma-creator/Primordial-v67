@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, AtSign, Award, Bell, Check, CheckCheck, ChevronRight, Clapperboard, Clock, Crown, Gamepad2, Globe, Headphones, HeadphoneOff, HelpCircle, Info, Languages, Link2, LogOut, Mail, Maximize2, MessageSquare, MessageSquareMore, Mic, MicOff, Minimize2, Monitor, Music, Palette, PenTool, PhoneCall, PhoneOff, Plus, QrCode, Search, Settings, Share2, Shield, Smartphone, Sparkles, Store, Trash2, Upload, User, UserCheck, UserPlus, Users, Video, VideoOff, Volume2, X, Zap } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, AtSign, Award, Bell, Check, CheckCheck, ChevronRight, Clapperboard, Clock, Crown, Gamepad2, Globe, Headphones, HeadphoneOff, HelpCircle, Info, Languages, Link2, Lock, LogOut, Mail, Maximize2, MessageSquare, MessageSquareMore, Mic, MicOff, Minimize2, Monitor, Music, Palette, PenTool, PhoneCall, PhoneOff, Plus, QrCode, Search, Settings, Share2, Shield, Smartphone, Sparkles, Store, Trash2, Upload, User, UserCheck, UserPlus, Users, Video, VideoOff, Volume2, X, Zap } from 'lucide-react';
 import {
   AppLanguage,
   AppPreferences,
@@ -48,6 +48,7 @@ import {
   useTranslation,
 } from '../utils/i18n';
 import { getDisplayNameTextPresentation } from '../utils/displayNameStyle';
+import { LockCountdownState } from '../utils/featureLock';
 
 const AVATAR_DOMINANT_COLORS: Record<string, string> = {
   madara: '#7f1d1d',
@@ -101,6 +102,7 @@ export const SettingsView: React.FC<{
   onOpenBadges: () => void;
   onLogout: () => void;
   onNotify?: (msg: string) => void;
+  shopQuestsLock?: LockCountdownState;
 }> = ({
   user,
   theme,
@@ -133,6 +135,7 @@ export const SettingsView: React.FC<{
   onOpenBadges,
   onLogout,
   onNotify,
+  shopQuestsLock,
 }) => {
   const { language, languageOption, t } = useTranslation();
   const [search, setSearch] = useState('');
@@ -819,19 +822,30 @@ export const SettingsView: React.FC<{
               <div className="rounded-2xl bg-[var(--dc-bg-chat)] border border-[var(--dc-border)] divide-y divide-[var(--dc-border)] overflow-hidden">
                 {billingRows.map((row) => {
                   const Icon = row.icon;
+                  const isLockedRow =
+                    Boolean(shopQuestsLock?.isLocked) &&
+                    (row.id === 'tienda' || row.id === 'misiones');
                   return (
                     <button
                       key={row.id}
                       onClick={row.action}
                       className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
                     >
-                      <div className="flex items-center gap-3.5">
+                      <div className="flex items-center gap-3.5 min-w-0">
                         <Icon className="w-5 h-5 text-[var(--dc-text-primary)] shrink-0" />
-                        <span className="text-[15px] font-medium text-[var(--dc-text-primary)]">
+                        <span className="text-[15px] font-medium text-[var(--dc-text-primary)] truncate">
                           {row.label}
                         </span>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-[var(--dc-text-muted)]" />
+                      <div className="flex items-center gap-2 shrink-0">
+                        {isLockedRow && shopQuestsLock && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 border border-amber-400/25 text-[11px] font-bold text-amber-300 tabular-nums">
+                            <Lock className="w-3 h-3" />
+                            <span>{shopQuestsLock.formattedCompact}</span>
+                          </span>
+                        )}
+                        <ChevronRight className="w-4 h-4 text-[var(--dc-text-muted)]" />
+                      </div>
                     </button>
                   );
                 })}
@@ -1798,58 +1812,11 @@ export const FriendsView: React.FC<{
 
                 {!showSearchDirectory ? (
                   <div className="text-center py-8 px-4 flex flex-col items-center">
-                    {/* Crisp vector compass illustration */}
-                    <svg
-                      viewBox="0 0 180 132"
-                      className="w-40 h-32 mb-4 select-none drop-shadow-[0_14px_26px_rgba(124,58,237,0.28)]"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <defs>
-                        <linearGradient id="compBody" x1="58" y1="30" x2="132" y2="118" gradientUnits="userSpaceOnUse">
-                          <stop stopColor="#A855F7" />
-                          <stop offset="1" stopColor="#6D28D9" />
-                        </linearGradient>
-                        <linearGradient id="compDial" x1="65" y1="32" x2="122" y2="88" gradientUnits="userSpaceOnUse">
-                          <stop stopColor="#A7F3D0" />
-                          <stop offset="1" stopColor="#34D399" />
-                        </linearGradient>
-                      </defs>
-
-                      <ellipse cx="98" cy="116" rx="50" ry="7" fill="#090A10" fillOpacity="0.55" />
-
-                      {/* Strap loop left */}
-                      <path
-                        d="M72 44C45 36 25 46 28 64C30 78 52 80 68 70"
-                        stroke="#8B5CF6"
-                        strokeWidth="9"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M72 44C45 36 25 46 28 64"
-                        stroke="#C084FC"
-                        strokeWidth="4"
-                        strokeLinecap="round"
-                      />
-
-                      {/* Compass outer 3D rim */}
-                      <ellipse cx="98" cy="76" rx="40" ry="33" fill="#4C1D95" />
-                      <ellipse cx="98" cy="68" rx="40" ry="33" fill="url(#compBody)" stroke="#2E1065" strokeWidth="2.5" />
-                      <ellipse cx="98" cy="58" rx="37" ry="29" fill="#DDD6FE" />
-
-                      {/* Mint green dial */}
-                      <ellipse cx="98" cy="58" rx="28" ry="21" fill="url(#compDial)" stroke="#4C1D95" strokeWidth="2.5" />
-
-                      {/* Cardinal ticks */}
-                      <path d="M98 39V44M98 72V77M72 58H77M119 58H124" stroke="#065F46" strokeWidth="2.5" strokeLinecap="round" />
-
-                      {/* Pink/Purple needle */}
-                      <g transform="rotate(-24 98 58)">
-                        <path d="M98 42L104 58H92L98 42Z" fill="#EC4899" stroke="#831843" strokeWidth="1.5" strokeLinejoin="round" />
-                        <path d="M98 74L104 58H92L98 74Z" fill="#312E81" stroke="#1E1B4B" strokeWidth="1.5" strokeLinejoin="round" />
-                        <circle cx="98" cy="58" r="3.5" fill="#FFFFFF" stroke="#312E81" strokeWidth="1.5" />
-                      </g>
-                    </svg>
+                    <img
+                      src="/assets/aistudio/friends-compass_6824272a.png"
+                      alt="Encuentra a tus amigos"
+                      className="w-48 h-32 object-contain mb-3 rounded-2xl select-none pointer-events-none dark:mix-blend-lighten drop-shadow-[0_14px_26px_rgba(124,58,237,0.25)]"
+                    />
 
                     <h2 className="font-display font-bold text-[19px] text-white tracking-tight">
                       Encuentra a tus amigos

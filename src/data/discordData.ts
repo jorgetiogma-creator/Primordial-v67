@@ -12,6 +12,12 @@ import {
   ThemeMode,
   UserProfile,
 } from '../types/discord';
+import bannerAtelierAurora from '../assets/images/banner_atelier_aurora_1795875490026.jpg';
+import bannerKintsugiObsidian from '../assets/images/banner_kintsugi_obsidian_1795875491079.jpg';
+import bannerEclipseCosmos from '../assets/images/banner_eclipse_cosmos_1795875491619.jpg';
+import bannerSakuraTwilight from '../assets/images/banner_sakura_twilight_1795875492653.jpg';
+import bannerChronosHorizon from '../assets/images/banner_chronos_horizon_1795875492224.jpg';
+import bannerCarmesiDusk from '../assets/images/banner_carmesi_dusk_1795875491288.jpg';
 
 export const INITIAL_USER: UserProfile = {
   id: 'guest',
@@ -694,33 +700,49 @@ export function createStudioBannerDataUrl(
   accent: string = '#ffffff',
   style: 'gradient' | 'horizon' | 'split' = 'gradient'
 ): string {
-  const lineEl =
-    style === 'horizon'
-      ? `<line x1='0' y1='252' x2='900' y2='252' stroke='${accent}' stroke-opacity='0.28' stroke-width='2'/><rect x='36' y='28' width='828' height='264' rx='18' fill='none' stroke='${accent}' stroke-opacity='0.1' stroke-width='1.5'/>`
-      : style === 'split'
-      ? `<polygon points='0,320 900,130 900,320' fill='${accent}' fill-opacity='0.07'/><circle cx='760' cy='96' r='160' fill='${accent}' fill-opacity='0.08'/>`
-      : `<circle cx='780' cy='40' r='220' fill='${accent}' fill-opacity='0.11'/><circle cx='140' cy='290' r='190' fill='${accent}' fill-opacity='0.07'/>`;
+  const stars =
+    "<circle cx='115' cy='62' r='1.3' fill='#ffffff' fill-opacity='0.48'/><circle cx='264' cy='96' r='1' fill='#ffffff' fill-opacity='0.35'/><circle cx='492' cy='48' r='1.4' fill='#ffffff' fill-opacity='0.45'/><circle cx='668' cy='84' r='1.1' fill='#ffffff' fill-opacity='0.4'/><circle cx='814' cy='58' r='1.5' fill='#ffffff' fill-opacity='0.5'/>";
 
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 320' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='${c1}'/><stop offset='100%' stop-color='${c2}'/></linearGradient></defs><rect width='900' height='320' fill='url(#g)'/>${lineEl}</svg>`;
+  const artwork =
+    style === 'horizon'
+      ? `<ellipse cx='670' cy='115' rx='360' ry='150' fill='${accent}' fill-opacity='0.18'/><path d='M0 248 Q220 198 440 228 T900 202 L900 320 L0 320 Z' fill='${c2}' fill-opacity='0.82'/><path d='M0 274 Q290 232 560 258 T900 242 L900 320 L0 320 Z' fill='#040508' fill-opacity='0.65'/><path d='M0 248 Q220 198 440 228 T900 202' fill='none' stroke='${accent}' stroke-opacity='0.34' stroke-width='1.5'/>`
+      : style === 'split'
+      ? `<circle cx='710' cy='96' r='185' fill='${accent}' fill-opacity='0.16'/><circle cx='710' cy='96' r='92' fill='none' stroke='${accent}' stroke-opacity='0.28' stroke-width='1.2'/><path d='M-20 320 C190 200 380 265 610 175 C750 120 845 140 920 105 L920 320 Z' fill='${accent}' fill-opacity='0.09'/><path d='M0 320 C240 240 460 290 900 185 L900 320 Z' fill='#040508' fill-opacity='0.62'/>`
+      : `<ellipse cx='740' cy='60' rx='340' ry='210' fill='${accent}' fill-opacity='0.2'/><ellipse cx='190' cy='280' rx='320' ry='180' fill='${accent}' fill-opacity='0.12'/><path d='M0 242 C180 182 390 282 610 218 C750 178 835 198 900 176' fill='none' stroke='${accent}' stroke-opacity='0.26' stroke-width='1.5'/><path d='M0 268 C220 212 430 302 650 240 C770 206 845 224 900 206 L900 320 L0 320 Z' fill='#040508' fill-opacity='0.58'/>`;
+
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 320' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='${c1}'/><stop offset='52%' stop-color='${c2}'/><stop offset='100%' stop-color='#05060a'/></linearGradient><linearGradient id='gloss' x1='0%' y1='0%' x2='0%' y2='100%'><stop offset='0%' stop-color='#ffffff' stop-opacity='0.09'/><stop offset='40%' stop-color='#ffffff' stop-opacity='0'/></linearGradient></defs><rect width='900' height='320' fill='url(#g)'/>${stars}${artwork}<rect width='900' height='320' fill='url(#gloss)'/></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
 export const STUDIO_BANNERS = {
-  atelier: createStudioBannerDataUrl('#161224', '#09090f', '#a78bfa', 'horizon'),
-  kintsugi: createStudioBannerDataUrl('#1c1509', '#09090b', '#f5d061', 'horizon'),
-  eclipse: createStudioBannerDataUrl('#111633', '#07080f', '#818cf8', 'split'),
-  sakura: createStudioBannerDataUrl('#23131d', '#0b0a0e', '#f472b6', 'split'),
-  chronos: createStudioBannerDataUrl('#0a1b28', '#080b12', '#38bdf8', 'horizon'),
-  carmesi: createStudioBannerDataUrl('#280b12', '#090608', '#f43f5e', 'split'),
-  oled: createStudioBannerDataUrl('#09090c', '#020203', '#e4e4e7', 'horizon'),
-  dusk: createStudioBannerDataUrl('#312e81', '#111827', '#818cf8', 'gradient'),
-  titanio: createStudioBannerDataUrl('#27272a', '#09090b', '#d4d4d8', 'horizon'),
-  zafiro: createStudioBannerDataUrl('#0c2a4d', '#060c18', '#38bdf8', 'gradient'),
-  esmeralda: createStudioBannerDataUrl('#062c22', '#050e0b', '#34d399', 'gradient'),
-  arena: createStudioBannerDataUrl('#2e2318', '#120e0b', '#fbbf24', 'split'),
-  grafito: createStudioBannerDataUrl('#18181b', '#0a0a0d', '#71717a', 'split'),
-  platino: createStudioBannerDataUrl('#334155', '#0f172a', '#e2e8f0', 'horizon'),
+  atelier: bannerAtelierAurora,
+  kintsugi: bannerKintsugiObsidian,
+  eclipse: bannerEclipseCosmos,
+  sakura: bannerSakuraTwilight,
+  chronos: bannerChronosHorizon,
+  carmesi: bannerCarmesiDusk,
+  oled: createStudioBannerDataUrl('#111218', '#050507', '#a1a1aa', 'horizon'),
+  dusk: createStudioBannerDataUrl('#2e286b', '#0d1024', '#818cf8', 'gradient'),
+  titanio: createStudioBannerDataUrl('#272932', '#0a0b0e', '#e4e4e7', 'horizon'),
+  zafiro: createStudioBannerDataUrl('#0d315c', '#060c1a', '#38bdf8', 'gradient'),
+  esmeralda: createStudioBannerDataUrl('#08352a', '#040e0b', '#34d399', 'gradient'),
+  arena: createStudioBannerDataUrl('#3d2a18', '#110d09', '#fbbf24', 'split'),
+  grafito: createStudioBannerDataUrl('#1e2028', '#09090d', '#94a3b8', 'split'),
+  platino: createStudioBannerDataUrl('#334155', '#0d1322', '#e2e8f0', 'horizon'),
 };
+
+export const CURATED_BANNER_PRESETS: { id: string; name: string; url: string }[] = [
+  { id: 'atelier', name: 'Aurora Ártica', url: STUDIO_BANNERS.atelier },
+  { id: 'kintsugi', name: 'Obsidiana & Oro', url: STUDIO_BANNERS.kintsugi },
+  { id: 'eclipse', name: 'Eclipse Cósmico', url: STUDIO_BANNERS.eclipse },
+  { id: 'sakura', name: 'Crepúsculo Sakura', url: STUDIO_BANNERS.sakura },
+  { id: 'chronos', name: 'Horizonte Glacial', url: STUDIO_BANNERS.chronos },
+  { id: 'carmesi', name: 'Cumbre Carmesí', url: STUDIO_BANNERS.carmesi },
+  { id: 'dusk', name: 'Índigo Nocturno', url: STUDIO_BANNERS.dusk },
+  { id: 'zafiro', name: 'Zafiro Profundo', url: STUDIO_BANNERS.zafiro },
+  { id: 'esmeralda', name: 'Seda Esmeralda', url: STUDIO_BANNERS.esmeralda },
+  { id: 'platino', name: 'Acero Platino', url: STUDIO_BANNERS.platino },
+];
 
 const BASE_SHOP_BUNDLES: ShopBundle[] = [
   /* ===================================================================== */

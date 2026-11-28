@@ -213,8 +213,9 @@ export async function onRequestPost(context) {
       {
         error:
           'No hay una GEMINI_API_KEY configurada en las variables del servidor (Cloudflare Pages / Node).',
+        missingServerKey: true,
       },
-      500
+      503
     );
   }
 

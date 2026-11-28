@@ -1,4 +1,4 @@
-import { INITIAL_SHOP_BUNDLES } from '../data/discordData';
+import { CURATED_BANNER_PRESETS, INITIAL_SHOP_BUNDLES } from '../data/discordData';
 import {
   BadgeId,
   DecorationId,
@@ -156,9 +156,13 @@ export function sanitizeUserShopCosmetics(
     ? user.nameplate
     : 'none';
 
+  const freeGalleryBanners = new Set(CURATED_BANNER_PRESETS.map((b) => b.url));
   const isCustomUploadBanner = Boolean(user.bannerImage && user.bannerImage.startsWith('data:'));
   const safeBannerImage =
-    user.bannerImage && ((isCustomUploadBanner && hasNitro) || owned.banners.has(user.bannerImage))
+    user.bannerImage &&
+    (freeGalleryBanners.has(user.bannerImage) ||
+      (isCustomUploadBanner && hasNitro) ||
+      owned.banners.has(user.bannerImage))
       ? user.bannerImage
       : undefined;
 
@@ -171,7 +175,9 @@ export function sanitizeUserShopCosmetics(
           );
           const safeSrvBanner =
             srvProf.bannerImage &&
-            ((isSrvUploadBanner && hasNitro) || owned.banners.has(srvProf.bannerImage))
+            (freeGalleryBanners.has(srvProf.bannerImage) ||
+              (isSrvUploadBanner && hasNitro) ||
+              owned.banners.has(srvProf.bannerImage))
               ? srvProf.bannerImage
               : undefined;
           return [srvId, { ...srvProf, bannerImage: safeSrvBanner }];

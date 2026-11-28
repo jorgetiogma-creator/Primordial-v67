@@ -7,6 +7,7 @@ import {
   Compass,
   Globe,
   Home,
+  Lock,
   Moon,
   PhoneCall,
   PhoneOff,
@@ -163,6 +164,8 @@ import {
   AI_BUILDER_BOT_UID,
   AiServerAssistantView,
 } from './components/AiServerAssistantView';
+import { LockedFeatureView } from './components/LockedFeatureView';
+import { useShopQuestsLock } from './utils/featureLock';
 import { getOwnedCosmetics, sanitizeUserShopCosmetics } from './utils/shopOwnership';
 import {
   buildAppRolesIndex,
@@ -633,6 +636,7 @@ export default function App() {
 
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
   const [screen, setScreen] = useState<MainScreen>('inicio');
+  const shopQuestsLock = useShopQuestsLock();
   const [activeContext, setActiveContext] = useState<
     | { type: 'dm' }
     | { type: 'favorites' }
@@ -5870,6 +5874,7 @@ export default function App() {
           appRolesIndex={appRolesIndex}
           isAdminRole={isAdminRole}
           isStaffRole={isStaffRole}
+          shopQuestsLock={shopQuestsLock}
           onOpenOwnerPanel={() => isOwner && setShowOwnerPanel(true)}
           onOpenAdminPanel={() => isAdminRole && setShowAdminPanel(true)}
           onOpenStaffPanel={() => isStaffRole && setShowStaffPanel(true)}
@@ -5898,6 +5903,15 @@ export default function App() {
       );
     }
     if (screen === 'misiones') {
+      if (shopQuestsLock.isLocked) {
+        return (
+          <LockedFeatureView
+            feature="misiones"
+            countdown={shopQuestsLock}
+            onBack={() => setScreen('tu')}
+          />
+        );
+      }
       return (
         <QuestsView
           user={user}
@@ -5917,6 +5931,15 @@ export default function App() {
       );
     }
     if (screen === 'tienda') {
+      if (shopQuestsLock.isLocked) {
+        return (
+          <LockedFeatureView
+            feature="tienda"
+            countdown={shopQuestsLock}
+            onBack={() => setScreen('tu')}
+          />
+        );
+      }
       return (
         <ShopView
           user={user}
@@ -6042,6 +6065,7 @@ export default function App() {
           onOpenBadges={() => setScreen('insignias')}
           onLogout={handleLogout}
           onNotify={showToastMsg}
+          shopQuestsLock={shopQuestsLock}
         />
       );
     }
@@ -6627,6 +6651,8 @@ export default function App() {
                 const Icon = item.icon;
                 const active = screen === item.id;
                 const isNitroBtn = item.id === 'nitro';
+                const isLockedNav =
+                  shopQuestsLock.isLocked && (item.id === 'tienda' || item.id === 'misiones');
                 return (
                   <button
                     key={item.id}
@@ -6651,6 +6677,9 @@ export default function App() {
                       />
                     )}
                     <span>{item.label}</span>
+                    {isLockedNav && (
+                      <Lock className="w-3 h-3 text-amber-300/90 shrink-0" />
+                    )}
                   </button>
                 );
               })}
@@ -6787,10 +6816,15 @@ export default function App() {
                 setScreen('tienda');
                 setMobileChatOpen(false);
               }}
-              className="relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl text-[10.5px] font-semibold text-violet-300 hover:text-violet-200 transition-all active:scale-95 cursor-pointer"
+              className="relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl text-[10.5px] font-semibold text-zinc-300 hover:text-white transition-all active:scale-95 cursor-pointer"
             >
-              <div className="w-10 h-6.5 rounded-xl bg-gradient-to-br from-violet-500/20 to-indigo-500/15 border border-violet-400/25 flex items-center justify-center">
-                <Store className="w-[18px] h-[18px] text-violet-400" />
+              <div className="relative w-10 h-6.5 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center">
+                <Store className="w-[18px] h-[18px] text-zinc-200" />
+                {shopQuestsLock.isLocked && (
+                  <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-black flex items-center justify-center border border-[var(--dc-bg-rail)]">
+                    <Lock className="w-2 h-2 stroke-[2.8]" />
+                  </span>
+                )}
               </div>
               <span className="leading-none">{tApp('nav.shop')}</span>
             </button>

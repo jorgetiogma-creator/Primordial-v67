@@ -40,7 +40,8 @@ import {
   ShopBundle,
   UserProfile,
 } from '../types/discord';
-import { BADGE_DEFINITIONS } from '../data/discordData';
+import { BADGE_DEFINITIONS, CURATED_BANNER_PRESETS } from '../data/discordData';
+import { LockCountdownState } from '../utils/featureLock';
 import { BadgeArtwork, isBadgeUnlocked } from './BadgesView';
 import {
   AvatarDecorationRing,
@@ -106,6 +107,7 @@ interface ProfileViewProps {
   onOpenBundle: (bundle: ShopBundle) => void;
   onQueueNitroNameStyle?: (patch: Partial<UserProfile>) => void;
   onShowToast?: (msg: string) => void;
+  shopQuestsLock?: LockCountdownState;
 }
 
 const BANNER_PRESETS = ['#C41212', '#5865F2', '#10b981', '#dc2626', '#f59e0b', '#18181b'];
@@ -547,6 +549,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenBundle,
   onQueueNitroNameStyle,
   onShowToast,
+  shopQuestsLock,
 }) => {
   const effectiveAppRole: AppRole =
     appRole ||
@@ -788,31 +791,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }));
   };
 
+  const isShopOrQuestsLocked = Boolean(shopQuestsLock?.isLocked);
+
   return (
-    <div className="flex-1 flex flex-col h-full bg-[var(--dc-bg-chat)] text-[var(--dc-text-primary)] relative overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-[#09090d] text-[var(--dc-text-primary)] relative overflow-hidden">
       <div className="flex-1 overflow-y-auto pb-28">
         <div
           className={`relative ${
             PROFILE_FRAME_OPTIONS.find((f) => f.id === (user.profileFrame || 'none'))?.ornate
-              ? 'mx-2.5 mt-5 rounded-2xl overflow-visible'
+              ? 'mx-2.5 mt-4 rounded-2xl overflow-visible'
               : ''
           } ${activeFrameClass}`}
         >
           <ProfileFrameArtwork frame={user.profileFrame} />
-          {/* Full-Screen Entrance Profile Effect (plays across viewport and disappears) */}
           <ProfileEffectAnimationOverlay
             effect={activeProfileEffect}
             playKey={effectPlayKey}
             fullscreen
           />
 
-          {/* Top Banner (supports Shop Banner Image + Solid Fallback Color + Profile Effects) */}
+          {/* Top Cover Banner */}
           <div
-            className={`h-36 md:h-44 w-full relative transition-colors overflow-hidden ${
-              user.decoration !== 'none' || user.nameplate !== 'none' || user.bannerImage
-                ? 'anim-shimmer'
-                : ''
-            }`}
+            className="h-40 md:h-48 w-full relative transition-colors overflow-hidden"
             style={{ backgroundColor: user.bannerColor }}
           >
             {user.bannerImage && (
@@ -823,108 +823,118 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="w-full h-full object-cover object-center"
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-white/10 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#09090d] via-black/25 to-black/25 pointer-events-none" />
             <ProfileEffectOverlay effect={activeProfileEffect} />
 
-            <button
-              onClick={onClose}
-              aria-label="Cerrar perfil"
-              className="absolute top-3 left-3 min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 text-white transition-all cursor-pointer z-30 shadow-lg backdrop-blur-md active:scale-95"
-            >
-              <X className="w-4.5 h-4.5" />
-              <span className="px-1.5 py-0.5 rounded-full bg-[#5865F2] text-white text-[11px] font-bold tabular-nums leading-none">
-                {unreadTotal}
-              </span>
-            </button>
-
-            <div className="absolute top-3 right-3 flex items-center gap-1.5 z-30">
-              {isOwner && onOpenOwnerPanel && (
-                <button
-                  onClick={onOpenOwnerPanel}
-                  title="Abrir Panel de Owner"
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#5865F2] via-[#7c3aed] to-[#a855f7] hover:brightness-110 border border-white/20 text-white text-xs font-extrabold transition-all cursor-pointer shadow-[0_8px_20px_-4px_rgba(88,101,242,0.75)] active:scale-95"
-                >
-                  <Crown className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Owner</span>
-                </button>
-              )}
-              {!isOwner && canOpenAdmin && onOpenAdminPanel && (
-                <button
-                  onClick={onOpenAdminPanel}
-                  title="Abrir Panel de Admin"
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-white/20 text-white text-xs font-extrabold transition-all cursor-pointer shadow-[0_8px_20px_-4px_rgba(245,158,11,0.55)] active:scale-95"
-                >
-                  <Zap className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Admin</span>
-                </button>
-              )}
-              {!isOwner && !canOpenAdmin && canOpenStaff && onOpenStaffPanel && (
-                <button
-                  onClick={onOpenStaffPanel}
-                  title="Abrir Panel de Staff"
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:brightness-110 border border-white/20 text-white text-xs font-extrabold transition-all cursor-pointer shadow-[0_8px_20px_-4px_rgba(99,102,241,0.55)] active:scale-95"
-                >
-                  <Shield className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Staff</span>
-                </button>
-              )}
-              {activeProfileEffect !== 'none' && (
-                <button
-                  onClick={() => setEffectPlayKey((k) => k + 1)}
-                  title="Volver a reproducir efecto de perfil"
-                  className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 text-sky-300 text-xs font-semibold transition-all cursor-pointer shadow-lg backdrop-blur-md active:scale-95"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Efecto</span>
-                </button>
-              )}
+            {/* Top Navigation Bar Overlay */}
+            <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 z-30">
               <button
-                onClick={() => openEditor('principal')}
-                aria-label="Cambiar banner"
-                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 text-white text-xs font-semibold transition-all cursor-pointer shadow-lg backdrop-blur-md active:scale-95"
+                onClick={onClose}
+                aria-label="Cerrar perfil"
+                className="min-h-[40px] inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 text-white transition-all cursor-pointer shadow-lg backdrop-blur-md active:scale-95"
               >
-                <ImageIcon className="w-3.5 h-3.5" />
-                <span>Banner</span>
+                <X className="w-4.5 h-4.5" />
+                <span className="px-1.5 py-0.5 rounded-full bg-[#5865F2] text-white text-[11px] font-bold tabular-nums leading-none">
+                  {unreadTotal}
+                </span>
               </button>
+
+              <div className="flex items-center gap-1.5">
+                {isOwner && onOpenOwnerPanel && (
+                  <button
+                    onClick={onOpenOwnerPanel}
+                    title="Abrir Panel de Owner"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#5865F2] via-[#7c3aed] to-[#a855f7] hover:brightness-110 border border-white/20 text-white text-xs font-extrabold transition-all cursor-pointer shadow-[0_8px_20px_-4px_rgba(88,101,242,0.75)] active:scale-95"
+                  >
+                    <Crown className="w-3.5 h-3.5 stroke-[2.5]" />
+                    <span>Owner</span>
+                  </button>
+                )}
+                {!isOwner && canOpenAdmin && onOpenAdminPanel && (
+                  <button
+                    onClick={onOpenAdminPanel}
+                    title="Abrir Panel de Admin"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-white/20 text-white text-xs font-extrabold transition-all cursor-pointer shadow-[0_8px_20px_-4px_rgba(245,158,11,0.55)] active:scale-95"
+                  >
+                    <Zap className="w-3.5 h-3.5 stroke-[2.5]" />
+                    <span>Admin</span>
+                  </button>
+                )}
+                {!isOwner && !canOpenAdmin && canOpenStaff && onOpenStaffPanel && (
+                  <button
+                    onClick={onOpenStaffPanel}
+                    title="Abrir Panel de Staff"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:brightness-110 border border-white/20 text-white text-xs font-extrabold transition-all cursor-pointer shadow-[0_8px_20px_-4px_rgba(99,102,241,0.55)] active:scale-95"
+                  >
+                    <Shield className="w-3.5 h-3.5 stroke-[2.5]" />
+                    <span>Staff</span>
+                  </button>
+                )}
+                {activeProfileEffect !== 'none' && (
+                  <button
+                    onClick={() => setEffectPlayKey((k) => k + 1)}
+                    title="Volver a reproducir efecto de perfil"
+                    className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 text-sky-300 text-xs font-semibold transition-all cursor-pointer shadow-lg backdrop-blur-md active:scale-95"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Efecto</span>
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    syncDraftFromUser();
+                    setEditorTab('principal');
+                    setShowEditProfile(true);
+                    setActivePickerSheet('banner');
+                  }}
+                  aria-label="Cambiar banner"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 text-white text-xs font-semibold transition-all cursor-pointer shadow-lg backdrop-blur-md active:scale-95"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span>Banner</span>
+                </button>
+              </div>
             </div>
           </div>
 
           <div className="max-w-2xl mx-auto px-4 pb-2">
-            {/* Overlapping Avatar + Thought Bubble */}
-            <div className="relative flex items-end justify-between -mt-12 mb-3">
-              <div className="relative">
-                <div className="p-1.5 rounded-full bg-[var(--dc-bg-chat)] inline-block shadow-[0_12px_28px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.08]">
-                  <UserAvatar
-                    avatar={user.avatar}
-                    customAvatarUrl={user.customAvatarUrl}
-                    status={user.status}
-                    decoration={user.decoration}
-                    size="xl"
-                    borderColor="var(--dc-bg-chat)"
-                  />
-                </div>
-              </div>
+            {/* Overlapping Avatar + Thought Status Bubble */}
+            <div className="relative flex items-end justify-between gap-3 -mt-12 mb-3.5">
+              <button
+                type="button"
+                onClick={() => openEditor('principal')}
+                className="relative p-1.5 rounded-full bg-[#09090d] inline-block shadow-[0_14px_30px_rgba(0,0,0,0.75)] ring-1 ring-white/[0.1] cursor-pointer group shrink-0"
+              >
+                <UserAvatar
+                  avatar={user.avatar}
+                  customAvatarUrl={user.customAvatarUrl}
+                  status={user.status}
+                  decoration={user.decoration}
+                  size="xl"
+                  borderColor="#09090d"
+                />
+              </button>
 
               <button
                 onClick={() => {
                   setDraftCustomStatus(user.customStatus);
                   setShowCustomStatusModal(true);
                 }}
-                className="relative mb-2 ml-2 flex-1 max-w-[250px] min-h-[42px] rounded-2xl bg-[var(--dc-bg-card)]/95 hover:bg-[var(--dc-bg-elevated)] border border-white/[0.1] px-3.5 py-2 flex items-center gap-2 text-left cursor-pointer shadow-md transition-colors"
+                className="relative mb-1.5 flex-1 max-w-[260px] min-h-[44px] rounded-2xl bg-[#12131b]/95 hover:bg-[#191b26] border border-white/[0.09] px-3.5 py-2 flex items-center gap-2.5 text-left cursor-pointer shadow-lg transition-colors"
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--dc-bg-card)] border border-white/[0.12] absolute -left-2 bottom-1.5" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--dc-bg-card)] border border-white/[0.12] absolute -left-4 bottom-0" />
-                <span className="w-5 h-5 rounded-full bg-[#5865F2]/20 text-[#9aa5ff] flex items-center justify-center shrink-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#12131b] border border-white/[0.12] absolute -left-2 bottom-2" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#12131b] border border-white/[0.12] absolute -left-4 bottom-0.5" />
+                <span className="w-6 h-6 rounded-full bg-[#5865F2]/20 text-[#9aa5ff] flex items-center justify-center shrink-0">
                   <Plus className="w-3.5 h-3.5" />
                 </span>
-                <span className="text-[13px] italic text-[var(--dc-text-secondary)] line-clamp-2 leading-tight">
+                <span className="text-[13px] text-zinc-300 line-clamp-2 leading-tight">
                   {user.customStatus || t('profile.addStatus')}
                 </span>
               </button>
             </div>
 
-            {/* Display Name & Username & Badges & Server Tag */}
-            <div className="relative">
+            {/* Identity Header */}
+            <div className="space-y-1.5">
               {(() => {
                 const namePres = getDisplayNameTextPresentation({
                   style: user.displayNameStyle,
@@ -937,13 +947,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
                       onClick={() => setShowStatusSheet(true)}
-                      className="inline-flex items-center gap-1.5 text-[24px] font-bold text-[var(--dc-text-primary)] tracking-tight hover:opacity-90 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-[25px] font-bold text-white tracking-tight hover:opacity-90 cursor-pointer"
                     >
                       <span className={namePres.className} style={namePres.style}>
                         {user.displayName}
                       </span>
                       {isVerifiedAccount(user.username) && <VerifiedBadge size="md" />}
-                      <ChevronDown className="w-4.5 h-4.5 text-[var(--dc-text-secondary)]" />
+                      <ChevronDown className="w-4 h-4 text-zinc-400" />
                     </button>
                     {(user.serverTag || effectiveRoleBadge) && (
                       <button
@@ -951,10 +961,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           openEditor('principal');
                           setActivePickerSheet('server-tag');
                         }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-[11.5px] font-bold cursor-pointer transition-colors ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[11px] font-bold cursor-pointer transition-colors ${
                           !user.serverTag && effectiveRoleBadge
                             ? `${effectiveRoleBadge.className} hover:brightness-110`
-                            : 'bg-[#181920] border-white/15 text-white hover:bg-[#22242e]'
+                            : 'bg-[#171822] border-white/15 text-white hover:bg-[#22242e]'
                         }`}
                       >
                         {user.serverTag || effectiveRoleBadge?.label}
@@ -964,14 +974,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 );
               })()}
 
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
-                <span className="text-[14px] text-[var(--dc-text-secondary)] font-medium">
-                  @{user.username}
-                </span>
+              {/* Unboxed Metadata Line + Badges */}
+              <div className="flex items-center gap-2 flex-wrap text-[13px] text-zinc-400">
+                <span className="font-medium text-zinc-300">@{user.username}</span>
+                {user.pronouns && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{user.pronouns}</span>
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
+                <span>{user.memberSince}</span>
                 <button
                   onClick={() => onNavigate('insignias')}
                   title="Ver y personalizar tus insignias"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--dc-bg-card)] hover:bg-[var(--dc-bg-elevated)] border border-white/[0.08] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#14151e] hover:bg-[#1c1e2a] border border-white/[0.08] transition-colors cursor-pointer ml-0.5"
                 >
                   {(user.equippedBadgeIds || ['hypesquad', 'misiones'])
                     .filter((id) => isBadgeUnlocked(id as BadgeId, user))
@@ -980,50 +997,60 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         <BadgeArtwork badgeId={badgeId as BadgeId} unlocked user={user} size="sm" />
                       </span>
                     ))}
-                  <ChevronRight className="w-3.5 h-3.5 text-[var(--dc-text-muted)]" />
+                  <ChevronRight className="w-3 h-3 text-zinc-500" />
                 </button>
-                {user.pronouns && (
-                  <span className="text-[13px] text-[var(--dc-text-muted)]">· {user.pronouns}</span>
-                )}
               </div>
 
-              {/* Quick Inline Status Selector */}
-              <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    { id: 'online', label: t('profile.status.online') },
-                    { id: 'idle', label: t('profile.status.idle') },
-                    { id: 'dnd', label: t('profile.status.dnd') },
-                    { id: 'offline', label: t('profile.status.offline') },
-                  ] as { id: PresenceStatus; label: string }[]
-                ).map((st) => {
-                  const active = user.status === st.id;
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => onUpdateUser({ status: st.id })}
-                      className={`min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
-                        active
-                          ? 'bg-[#5865F2]/22 border-[#5865F2] text-white shadow-[0_0_0_1px_rgba(88,101,242,0.35)]'
-                          : 'bg-[var(--dc-bg-card)] border-white/[0.08] text-[var(--dc-text-secondary)] hover:text-white hover:border-white/20'
-                      }`}
-                    >
-                      <StatusIndicator
-                        status={st.id}
-                        size="sm"
-                        borderColor={active ? '#1d2142' : 'var(--dc-bg-card)'}
-                      />
-                      <span>{st.label}</span>
-                    </button>
-                  );
-                })}
+              {/* Clean Segmented Presence Selector */}
+              <div className="pt-2.5">
+                <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-[#101117] border border-white/[0.07]">
+                  {(
+                    [
+                      { id: 'online', label: t('profile.status.online') },
+                      { id: 'idle', label: t('profile.status.idle') },
+                      { id: 'dnd', label: t('profile.status.dnd') },
+                      { id: 'offline', label: t('profile.status.offline') },
+                    ] as { id: PresenceStatus; label: string }[]
+                  ).map((st) => {
+                    const active = user.status === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => onUpdateUser({ status: st.id })}
+                        className={`min-h-[38px] px-2 py-1.5 rounded-xl text-[11.5px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer truncate ${
+                          active
+                            ? 'bg-[#1d2030] text-white border border-white/[0.12] shadow-sm'
+                            : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                        }`}
+                      >
+                        <StatusIndicator
+                          status={st.id}
+                          size="sm"
+                          borderColor={active ? '#1d2030' : '#101117'}
+                        />
+                        <span className="truncate">{st.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Direct Inline Bio Card */}
-              <div className="mt-3.5 rounded-2xl bg-[#0c0d12] border border-white/[0.08] p-3.5 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.8)]">
+              {/* Primary Action Row */}
+              <div className="pt-2">
+                <button
+                  onClick={() => openEditor('principal')}
+                  className="w-full min-h-[44px] rounded-2xl bg-[#5865F2] hover:bg-[#4752C4] text-white font-bold text-[14px] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-all active:scale-[0.99] shadow-[0_10px_24px_-8px_rgba(88,101,242,0.6)]"
+                >
+                  <Pencil className="w-4 h-4" />
+                  <span>{t('profile.editFull')}</span>
+                </button>
+              </div>
+
+              {/* Bio Card */}
+              <div className="mt-3 rounded-2xl bg-[#101117] border border-white/[0.07] p-4">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">
                     {t('profile.bioTitle')}
                   </span>
                   {!editingInlineBio && (
@@ -1033,7 +1060,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         setInlineBioDraft(user.bio);
                         setEditingInlineBio(true);
                       }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#9aa5ff] hover:text-white cursor-pointer transition-colors"
                     >
                       <Pencil className="w-3 h-3" />
                       <span>{t('profile.edit')}</span>
@@ -1042,7 +1069,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
 
                 {editingInlineBio ? (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <textarea
                       rows={3}
                       maxLength={300}
@@ -1050,7 +1077,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       value={inlineBioDraft}
                       onChange={(e) => setInlineBioDraft(e.target.value)}
                       placeholder="Cuéntale a la comunidad sobre ti..."
-                      className="w-full rounded-xl bg-[#07080b] border border-[#5865F2] px-3 py-2 text-sm text-white focus:outline-none resize-none"
+                      className="w-full rounded-xl bg-[#08090d] border border-[#5865F2] px-3 py-2.5 text-sm text-white focus:outline-none resize-none"
                     />
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] text-zinc-500 tabular-nums">
@@ -1060,7 +1087,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setEditingInlineBio(false)}
-                          className="px-3 py-1 rounded-xl bg-[#13141b] border border-white/[0.08] text-xs font-semibold text-zinc-200 cursor-pointer"
+                          className="min-h-[34px] px-3 py-1 rounded-xl bg-[#171923] border border-white/[0.08] text-xs font-semibold text-zinc-200 cursor-pointer"
                         >
                           {t('profile.cancel')}
                         </button>
@@ -1070,7 +1097,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             onUpdateUser({ bio: inlineBioDraft.slice(0, 300) });
                             setEditingInlineBio(false);
                           }}
-                          className="px-3.5 py-1 rounded-xl bg-[#5865F2] text-white text-xs font-bold cursor-pointer"
+                          className="min-h-[34px] px-3.5 py-1 rounded-xl bg-[#5865F2] text-white text-xs font-bold cursor-pointer"
                         >
                           {t('profile.save')}
                         </button>
@@ -1084,21 +1111,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 )}
               </div>
             </div>
-
-            {/* Editar perfil CTA */}
-            <button
-              onClick={() => openEditor('principal')}
-              className="w-full mt-3.5 h-11 rounded-2xl bg-[#13141b] hover:bg-[#191b24] border border-white/[0.1] text-white font-semibold text-[14.5px] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-all active:scale-[0.99]"
-            >
-              <Pencil className="w-4 h-4 text-[#9aa5ff]" />
-              <span>{t('profile.editFull')}</span>
-            </button>
           </div>
         </div>
 
         <div className="max-w-2xl mx-auto px-4">
           {/* Profile Tabs */}
-          <div className="grid grid-cols-3 border-b border-white/[0.08] mt-4">
+          <div className="grid grid-cols-3 border-b border-white/[0.08] mt-3">
             {(
               [
                 { id: 'principal', label: t('profile.tab.principal') },
@@ -1111,13 +1129,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`py-3 text-[14px] font-semibold relative transition-colors cursor-pointer ${
+                  className={`min-h-[44px] py-2.5 text-[13.5px] font-semibold relative transition-colors cursor-pointer ${
                     active ? 'text-white' : 'text-zinc-500 hover:text-zinc-200'
                   }`}
                 >
                   {tab.label}
                   {active && (
-                    <span className="absolute bottom-0 inset-x-8 h-[2px] rounded-full bg-white" />
+                    <span className="absolute bottom-0 inset-x-8 h-[2px] rounded-full bg-[#5865F2]" />
                   )}
                 </button>
               );
@@ -1131,35 +1149,36 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenOwnerPanel}
-                  className="w-full rounded-2xl bg-[#0c0d12] hover:bg-[#13141b] border border-amber-400/25 p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer transition-all active:scale-[0.99]"
+                  className="w-full min-h-[60px] rounded-2xl bg-[#101117] hover:bg-[#161821] border border-amber-400/25 p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer transition-all active:scale-[0.99]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
                       <Crown className="w-5 h-5 stroke-[2.2]" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-white truncate">Panel de Owner</p>
                       <p className="text-xs text-zinc-400 truncate">
-                        Orbs, cosméticos, insignias, Nitro y control total al instante
+                        Orbs, roles, insignias, Nitro y control total
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-zinc-400 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                 </button>
               )}
+
               {showTuneaCard && (
-                <div className="rounded-2xl bg-[#0c0d12] border border-white/[0.08] px-4 py-3.5 shadow-[0_14px_34px_-20px_rgba(0,0,0,0.85)]">
+                <div className="rounded-2xl bg-[#101117] border border-white/[0.07] p-4">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-zinc-300" />
-                      <span className="text-[14.5px] font-bold text-white tracking-[-0.01em]">
+                      <Sparkles className="w-4 h-4 text-[#9aa5ff]" />
+                      <span className="text-[14px] font-bold text-white tracking-[-0.01em]">
                         {t('profile.tuneCard')}
                       </span>
                     </div>
                     <button
                       onClick={() => setShowTuneaCard(false)}
                       aria-label="Cerrar tarjeta"
-                      className="w-7 h-7 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -1167,38 +1186,99 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       onClick={() => onNavigate('nitro')}
-                      className="group h-11 rounded-xl bg-[#13141b] hover:bg-[#191b24] border border-white/[0.08] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap px-3 transition-all active:scale-[0.98]"
+                      className="min-h-[44px] rounded-xl bg-[#171923] hover:bg-[#1f2230] border border-fuchsia-400/25 text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap px-3 transition-all active:scale-[0.98]"
                     >
                       <NitroWheelIcon className="w-[17px] h-[17px] text-fuchsia-300 shrink-0" />
                       <span>{t('profile.getNitro')}</span>
                     </button>
                     <button
                       onClick={() => onNavigate('tienda')}
-                      className="group h-11 rounded-xl bg-[#13141b] hover:bg-[#191b24] border border-white/[0.08] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap px-3 transition-all active:scale-[0.98]"
+                      className="min-h-[44px] rounded-xl bg-[#171923] hover:bg-[#1f2230] border border-white/[0.08] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap px-3 transition-all active:scale-[0.98]"
                     >
-                      <FilledStoreIcon className="w-[17px] h-[17px] text-zinc-200 shrink-0" />
+                      {isShopOrQuestsLocked ? (
+                        <Lock className="w-4 h-4 text-amber-300 shrink-0" />
+                      ) : (
+                        <FilledStoreIcon className="w-[17px] h-[17px] text-zinc-200 shrink-0" />
+                      )}
                       <span>{t('nav.shop')}</span>
+                      {isShopOrQuestsLocked && shopQuestsLock && (
+                        <span className="text-[11px] font-bold text-amber-300 tabular-nums">
+                          {shopQuestsLock.formattedCompact}
+                        </span>
+                      )}
                     </button>
                   </div>
                 </div>
               )}
 
+              {/* Quick 2-col Metrics & Shortcuts */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  onClick={() => onNavigate('misiones')}
+                  className="w-full min-h-[60px] rounded-2xl bg-[#101117] hover:bg-[#161821] border border-white/[0.07] p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#171923] flex items-center justify-center shrink-0">
+                      <OrbsCrystalIcon className="w-5 h-5 text-sky-300" />
+                    </div>
+                    <div className="text-left min-w-0">
+                      <p className="text-[13.5px] font-semibold text-white truncate">
+                        {t('profile.orbsBalance')}
+                      </p>
+                      <p className="text-[11.5px] text-zinc-400 truncate flex items-center gap-1 tabular-nums">
+                        {isShopOrQuestsLocked && shopQuestsLock ? (
+                          <>
+                            <Lock className="w-3 h-3 text-amber-300 shrink-0" />
+                            <span>Misiones · {shopQuestsLock.formattedCompact}</span>
+                          </>
+                        ) : (
+                          <span>Toca para ver misiones</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-white text-[15px] font-bold tabular-nums shrink-0">
+                    {user.orbs.toLocaleString('es-ES')}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => onNavigate('amigos')}
+                  className="w-full min-h-[60px] rounded-2xl bg-[#101117] hover:bg-[#161821] border border-white/[0.07] p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#171923] text-zinc-200 flex items-center justify-center shrink-0">
+                      <Smile className="w-5 h-5" />
+                    </div>
+                    <div className="text-left min-w-0">
+                      <p className="text-[13.5px] font-semibold text-white truncate">
+                        {t('nav.friends')}
+                      </p>
+                      <p className="text-[11.5px] text-zinc-400 truncate">
+                        Buscar y añadir usuarios
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+                </button>
+              </div>
+
               {/* Tus insignias Entry Card */}
               <button
                 onClick={() => onNavigate('insignias')}
-                className="w-full rounded-2xl bg-[#0c0d12] hover:bg-[#13141b] border border-white/[0.08] p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer"
+                className="w-full min-h-[60px] rounded-2xl bg-[#101117] hover:bg-[#161821] border border-white/[0.07] p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#13141b] border border-white/[0.08] text-zinc-200 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#171923] text-[#9aa5ff] flex items-center justify-center shrink-0">
                     <Award className="w-5 h-5" />
                   </div>
                   <div className="text-left min-w-0">
-                    <p className="text-[14.5px] font-semibold text-white">
+                    <p className="text-[14px] font-semibold text-white">
                       {t('profile.yourBadges')}
                     </p>
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-xs text-zinc-400 tabular-nums">
                       {BADGE_DEFINITIONS.filter((b) => isBadgeUnlocked(b.id, user)).length}/
-                      {BADGE_DEFINITIONS.length} desbloqueadas · Toca para conseguir más
+                      {BADGE_DEFINITIONS.length} desbloqueadas
                     </p>
                   </div>
                 </div>
@@ -1214,7 +1294,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
               </button>
 
-              {/* Purchased Shop Inventory Card (Collapsible) */}
+              {/* Purchased Shop Inventory Card */}
               <ProfileInventoryCard
                 user={user}
                 ownedBundles={ownedBundles}
@@ -1223,70 +1303,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onUpdateUser={onUpdateUser}
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  onClick={() => onNavigate('misiones')}
-                  className="w-full rounded-2xl bg-[#0c0d12] hover:bg-[#13141b] border border-white/[0.08] p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-[#13141b] border border-white/[0.08] flex items-center justify-center shrink-0">
-                      <OrbsCrystalIcon className="w-4.5 h-4.5 text-sky-300" />
-                    </div>
-                    <span className="text-[14px] font-semibold text-white truncate">
-                      {t('profile.orbsBalance')}
-                    </span>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#13141b] border border-white/[0.08] text-white text-[13.5px] font-bold tabular-nums shrink-0">
-                    {user.orbs.toLocaleString('es-ES')}
-                  </span>
-                </button>
-
-                <div className="rounded-2xl bg-[#0c0d12] border border-white/[0.08] p-3.5 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-[#13141b] border border-white/[0.08] flex items-center justify-center shrink-0">
-                      <DiscordLogo className="w-4.5 h-4.5 text-zinc-300" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
-                        {t('profile.memberSince')}
-                      </p>
-                      <p className="text-[13.5px] font-semibold text-white truncate">
-                        {user.memberSince}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                onClick={() => onNavigate('amigos')}
-                className="w-full rounded-2xl bg-[#0c0d12] hover:bg-[#13141b] border border-white/[0.08] p-3.5 flex items-center justify-between transition-all cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#13141b] border border-white/[0.08] text-zinc-200 flex items-center justify-center shrink-0">
-                    <Smile className="w-4.5 h-4.5" />
-                  </div>
-                  <span className="text-[14.5px] font-semibold text-white">
-                    {t('nav.friends')}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-zinc-400">
-                  <span>Ver usuarios</span>
-                  <ChevronRight className="w-4 h-4 text-zinc-500" />
-                </div>
-              </button>
-
-              <div className="rounded-2xl bg-[#0c0d12] border border-white/[0.08] p-3.5">
+              {/* Private Note Card */}
+              <div className="rounded-2xl bg-[#101117] border border-white/[0.07] p-3.5">
                 <div
                   onClick={() => setEditingNote(true)}
-                  className="flex items-center justify-between gap-3 cursor-pointer"
+                  className="flex items-center justify-between gap-3 cursor-pointer min-h-[40px]"
                 >
                   <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-[#13141b] border border-white/[0.08] text-zinc-300 flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#171923] text-zinc-300 flex items-center justify-center shrink-0">
                       <FileText className="w-4.5 h-4.5" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[14px] font-semibold text-zinc-200">
+                      <p className="text-[13.5px] font-semibold text-zinc-200">
                         {t('profile.noteTitle')}
                       </p>
                       {editingNote ? (
@@ -1298,7 +1326,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           onBlur={() => setEditingNote(false)}
                           onKeyDown={(e) => e.key === 'Enter' && setEditingNote(false)}
                           placeholder="Toca para añadir una nota..."
-                          className="w-full mt-1.5 bg-[#07080b] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none"
+                          className="w-full mt-1.5 bg-[#08090d] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none"
                         />
                       ) : user.note ? (
                         <p className="text-sm text-white mt-0.5 truncate">{user.note}</p>
@@ -1316,12 +1344,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {activeTab === 'actividad' && (
             <div className="space-y-3 mt-4">
-              <div className="rounded-2xl bg-[#0c0d12] border border-white/[0.08] p-4">
+              <div className="rounded-2xl bg-[#101117] border border-white/[0.07] p-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">
                   Actividad reciente
                 </p>
                 <div className="mt-3 flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-[#13141b] border border-white/[0.08] flex items-center justify-center font-display font-black text-white">
+                  <div className="w-11 h-11 rounded-xl bg-[#171923] flex items-center justify-center font-display font-black text-white">
                     Zn
                   </div>
                   <div>
@@ -1338,16 +1366,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {activeTab === 'deseos' && (
             <div className="space-y-3 mt-4">
               {wishlistedBundles.length === 0 ? (
-                <div className="rounded-2xl bg-[#0c0d12] border border-white/[0.08] p-6 text-center">
+                <div className="rounded-2xl bg-[#101117] border border-white/[0.07] p-6 text-center">
                   <Heart className="w-8 h-8 text-zinc-500 mx-auto mb-2" />
                   <p className="text-sm font-semibold text-white">
                     {t('profile.wishlistEmpty')}
                   </p>
                   <button
                     onClick={() => onNavigate('tienda')}
-                    className="mt-3 px-5 py-2.5 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                    className="mt-3 min-h-[42px] px-5 py-2 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white text-xs font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
                   >
-                    {t('profile.goToShop')}
+                    {isShopOrQuestsLocked && <Lock className="w-3.5 h-3.5 text-amber-300" />}
+                    <span>{t('profile.goToShop')}</span>
                   </button>
                 </div>
               ) : (
@@ -1355,7 +1384,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <button
                     key={b.id}
                     onClick={() => onOpenBundle(b)}
-                    className="w-full rounded-2xl bg-[#0c0d12] hover:bg-[#13141b] border border-white/[0.08] p-3.5 flex items-center justify-between transition-colors cursor-pointer"
+                    className="w-full rounded-2xl bg-[#101117] hover:bg-[#161821] border border-white/[0.07] p-3.5 flex items-center justify-between transition-colors cursor-pointer"
                   >
                     <div className="text-left">
                       <p className="font-semibold text-white">{b.title}</p>
@@ -1372,21 +1401,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Minimalist Obsidian Architectural Floating Dock */}
-      <div className="absolute bottom-3.5 inset-x-0 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] pointer-events-none z-20">
+      {/* Compact Obsidian Floating Bottom Dock */}
+      <div className="absolute bottom-3 inset-x-0 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] pointer-events-none z-20">
         <nav
           aria-label="Accesos de perfil"
-          className="pointer-events-auto relative w-full max-w-[404px] rounded-2xl bg-[#0c0d12]/95 backdrop-blur-2xl border border-white/[0.08] px-2 py-1.5 shadow-[0_22px_50px_-10px_rgba(0,0,0,0.92)] grid grid-cols-4 items-center gap-1.5"
+          className="pointer-events-auto relative w-full max-w-[412px] rounded-2xl bg-[#0e0f15]/95 backdrop-blur-2xl border border-white/[0.09] px-1.5 py-1.5 shadow-[0_22px_50px_-10px_rgba(0,0,0,0.92)] grid grid-cols-4 items-center gap-1"
         >
           <button
             type="button"
             onClick={() => onNavigate('misiones')}
             className="group relative min-h-[50px] flex flex-col items-center justify-center gap-1 rounded-xl transition-all duration-150 hover:bg-white/[0.06] active:scale-[0.95] cursor-pointer"
           >
-            <div className="relative w-8 h-7 rounded-lg bg-[#13141b] border border-white/[0.08] group-hover:border-white/20 flex items-center justify-center transition-colors">
+            <div className="relative w-8 h-7 rounded-lg bg-[#161822] flex items-center justify-center">
               <LaurelQuestIcon className="w-[17px] h-[17px] text-zinc-200 group-hover:text-white transition-colors" />
-              {hasUnclaimedQuests && (
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0c0d12]" />
+              {isShopOrQuestsLocked ? (
+                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-black flex items-center justify-center ring-2 ring-[#0e0f15]">
+                  <Lock className="w-2 h-2 stroke-[2.8]" />
+                </span>
+              ) : (
+                hasUnclaimedQuests && (
+                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0e0f15]" />
+                )
               )}
             </div>
             <span className="text-[11px] font-semibold leading-none tracking-[-0.01em] text-zinc-300 group-hover:text-white transition-colors">
@@ -1399,8 +1434,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             onClick={() => onNavigate('tienda')}
             className="group relative min-h-[50px] flex flex-col items-center justify-center gap-1 rounded-xl transition-all duration-150 hover:bg-white/[0.06] active:scale-[0.95] cursor-pointer"
           >
-            <div className="relative w-8 h-7 rounded-lg bg-[#13141b] border border-white/[0.08] group-hover:border-white/20 flex items-center justify-center transition-colors">
+            <div className="relative w-8 h-7 rounded-lg bg-[#161822] flex items-center justify-center">
               <FilledStoreIcon className="w-[17px] h-[17px] text-zinc-200 group-hover:text-white transition-colors" />
+              {isShopOrQuestsLocked && (
+                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-black flex items-center justify-center ring-2 ring-[#0e0f15]">
+                  <Lock className="w-2 h-2 stroke-[2.8]" />
+                </span>
+              )}
             </div>
             <span className="text-[11px] font-semibold leading-none tracking-[-0.01em] text-zinc-300 group-hover:text-white transition-colors">
               {t('nav.shop')}
@@ -1412,7 +1452,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             onClick={() => onNavigate('nitro')}
             className="group relative min-h-[50px] flex flex-col items-center justify-center gap-1 rounded-xl transition-all duration-150 hover:bg-white/[0.06] active:scale-[0.95] cursor-pointer"
           >
-            <div className="relative w-8 h-7 rounded-lg bg-[#13141b] border border-white/[0.08] group-hover:border-white/20 flex items-center justify-center transition-colors">
+            <div className="relative w-8 h-7 rounded-lg bg-[#161822] flex items-center justify-center">
               <NitroWheelIcon className="w-[17px] h-[17px] text-fuchsia-300 group-hover:text-fuchsia-200 transition-transform duration-200 group-hover:scale-105" />
             </div>
             <span className="text-[11px] font-semibold leading-none tracking-[-0.01em] text-zinc-300 group-hover:text-white transition-colors">
@@ -1425,7 +1465,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             onClick={() => onNavigate('ajustes')}
             className="group relative min-h-[50px] flex flex-col items-center justify-center gap-1 rounded-xl transition-all duration-150 hover:bg-white/[0.06] active:scale-[0.95] cursor-pointer"
           >
-            <div className="relative w-8 h-7 rounded-lg bg-[#13141b] border border-white/[0.08] group-hover:border-white/20 flex items-center justify-center transition-colors">
+            <div className="relative w-8 h-7 rounded-lg bg-[#161822] flex items-center justify-center">
               <FilledSettingsIcon className="w-[17px] h-[17px] text-zinc-200 group-hover:text-white transition-colors" />
             </div>
             <span className="text-[11px] font-semibold leading-none tracking-[-0.01em] text-zinc-300 group-hover:text-white transition-colors">
@@ -2336,6 +2376,40 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
 
                 <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
+                    Galería de banners ({CURATED_BANNER_PRESETS.length})
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CURATED_BANNER_PRESETS.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => {
+                          setDraftBannerImage(b.url);
+                          setActivePickerSheet(null);
+                        }}
+                        className={`relative h-20 rounded-xl overflow-hidden border cursor-pointer transition-all ${
+                          draftBannerImage === b.url
+                            ? 'ring-2 ring-[#5865F2] border-transparent'
+                            : 'border-white/10 hover:border-white/30'
+                        }`}
+                      >
+                        <img
+                          src={b.url}
+                          alt={b.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                        <span className="absolute bottom-1.5 left-2 text-[11px] font-bold text-white drop-shadow">
+                          {b.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">
                       Banners de Tienda ({ownedBanners.length})
@@ -2347,14 +2421,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         setShowEditProfile(false);
                         onNavigate('tienda');
                       }}
-                      className="text-xs font-semibold text-[#7b85ff] cursor-pointer"
+                      className="text-xs font-semibold text-[#7b85ff] inline-flex items-center gap-1 cursor-pointer"
                     >
-                      Ir a la Tienda
+                      {isShopOrQuestsLocked && <Lock className="w-3 h-3 text-amber-300" />}
+                      <span>Ir a la Tienda</span>
                     </button>
                   </div>
                   {ownedBanners.length === 0 ? (
                     <p className="text-xs text-zinc-500">
-                      Compra banners en la Tienda para equiparlos aquí también.
+                      {isShopOrQuestsLocked && shopQuestsLock
+                        ? `La Tienda se desbloquea en ${shopQuestsLock.formattedCompact}.`
+                        : 'Compra banners en la Tienda para equiparlos aquí también.'}
                     </p>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
