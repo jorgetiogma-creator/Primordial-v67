@@ -29,6 +29,7 @@ import {
   signInCloudAccountWithCredentials,
 } from './lib/firebase';
 import {
+  assignAppRoleInFirestore,
   cancelSentFriendRequest,
   claimProfileWithUsername,
   createFirestoreChannel,
@@ -52,11 +53,13 @@ import {
   removeVoiceChannelPresence,
   resolveEffectivePresence,
   respondFriendRequest,
+  revokeAppRoleInFirestore,
   searchRealUsers,
   sendAiBotChannelMessage,
   sendChannelMessage,
   sendDmMessage,
   sendFriendRequest,
+  subscribeToAppRoles,
   subscribeToChannelMessages,
   subscribeToDmMessages,
   subscribeToDms,
@@ -106,6 +109,7 @@ import {
   AiConversationState,
   AiServerBuildPlan,
   AppPreferences,
+  AppRoleAssignment,
   AvatarKey,
   BadgeId,
   Channel,
@@ -152,6 +156,8 @@ import { BoostGemIcon, ServerBoostView } from './components/ServerBoostView';
 import { ServerSettingsView } from './components/ServerSettingsView';
 import { UserProfileModal } from './components/UserProfileModal';
 import { OwnerPanelModal } from './components/OwnerPanelModal';
+import { AdminPanelModal } from './components/AdminPanelModal';
+import { StaffPanelModal } from './components/StaffPanelModal';
 import { ScreenShareStudioModal } from './components/ScreenShareStudioModal';
 import {
   AI_BUILDER_BOT_UID,
@@ -159,14 +165,21 @@ import {
 } from './components/AiServerAssistantView';
 import { getOwnedCosmetics, sanitizeUserShopCosmetics } from './utils/shopOwnership';
 import {
+  buildAppRolesIndex,
   canManageServer,
   getServerPermissions,
   isActiveAccountOwner,
+  isAppAdminRole,
+  isAppStaffRole,
   isOwnerIdentity,
   isOwnerUsername,
   isServerOwner,
+  loadLocalAppRoles,
   normalizeSingleOwnerAccounts,
   RESERVED_OWNER_USERNAME,
+  resolveAppRole,
+  saveLocalAppRolesList,
+  upsertLocalAppRoleOverride,
 } from './utils/ownerAccess';
 import { playUiSound, playVoiceEntryEffect, triggerHaptic } from './utils/soundEffects';
 import {
@@ -285,6 +298,7 @@ const loadLocalPrefsForAccount = (
   ephemeralNoteExpiresAt?: number;
   betaTestsCount?: number;
   aiCredits?: number;
+  aiGift500Claimed?: boolean;
 } => {
   try {
     const raw = localStorage.getItem(`${LOCAL_PREFS_KEY_PREFIX}${accountId || 'guest'}`);
@@ -302,6 +316,7 @@ const saveLocalPrefsForAccount = (
     ephemeralNoteExpiresAt?: number;
     betaTestsCount?: number;
     aiCredits?: number;
+    aiGift500Claimed?: boolean;
   }
 ) => {
   try {
@@ -659,6 +674,9 @@ export default function App() {
     null
   );
   const [showOwnerPanel, setShowOwnerPanel] = useState(false);
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [showStaffPanel, setShowStaffPanel] = useState(false);
+  const [appRoles, setAppRoles] = useState<AppRoleAssignment[]>(() => loadLocalAppRoles());
   const [showLanguageSetupModal, setShowLanguageSetupModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -677,7 +695,7 @@ export default function App() {
   const [presenceTick, setPresenceTick] = useState(0);
   const [aiCredits, setAiCredits] = useState<number>(() => {
     const prefs = loadLocalPrefsForAccount(activeAccountId);
-    return typeof prefs.aiCredits === 'number' ? prefs.aiCredits : 100;
+    return typeof prefs.aiCredits === 'number' ? prefs.aiCredits : 500;
   });
   const updateAiCredits = useCallback(
     (updater: (prev: number) => number) => {
@@ -788,11 +806,47 @@ export default function App() {
       ephemeralNoteExpiresAt: expired ? undefined : localPrefs.ephemeralNoteExpiresAt,
       ...(expired ? { customStatus: '' } : {}),
     }));
-    setAiCredits(typeof localPrefs.aiCredits === 'number' ? localPrefs.aiCredits : 100);
+    if (!localPrefs.aiGift500Claimed) {
+      const baseCredits = typeof localPrefs.aiCredits === 'number' ? localPrefs.aiCredits : 100;
+      const giftedCredits = Math.max(500, baseCredits + 500);
+      saveLocalPrefsForAccount(activeAccountId, {
+        aiCredits: giftedCredits,
+        aiGift500Claimed: true,
+      });
+      setAiCredits(giftedCredits);
+      setToast('🎁 ¡Regalo recibido! +500 créditos de IA añadidos a tu cuenta.');
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        toastTimerRef.current = null;
+      }, 3400);
+    } else {
+      setAiCredits(typeof localPrefs.aiCredits === 'number' ? localPrefs.aiCredits : 500);
+    }
     setAiConversation(loadAiConversationForAccount(activeAccountId));
     setDms((prev) => mergeBotDm(prev, activeAccountId, user.displayName));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeAccountId]);
+
+  useEffect(() => {
+    if (!firebaseUid) return;
+    return subscribeToAppRoles((remoteRoles) => {
+      const localRoles = loadLocalAppRoles();
+      const merged = new Map<string, AppRoleAssignment>();
+      for (const r of [...localRoles, ...remoteRoles]) {
+        if (!r || !r.uid) continue;
+        const prev = merged.get(r.uid);
+        if (!prev || (r.updatedAtMs || 0) >= (prev.updatedAtMs || 0)) {
+          merged.set(r.uid, r);
+        }
+      }
+      const nextList = Array.from(merged.values());
+      saveLocalAppRolesList(nextList);
+      setAppRoles(nextList);
+    });
+  }, [firebaseUid]);
 
   useEffect(() => {
     if (activeAccountId && initialFriendQuery) {
@@ -805,11 +859,40 @@ export default function App() {
     [activeAccountId, accounts, user, firebaseEmail]
   );
 
+  const appRolesIndex = useMemo(() => buildAppRolesIndex(appRoles), [appRoles]);
+
+  const currentAppRole = useMemo(
+    () =>
+      isOwner
+        ? ('owner' as const)
+        : resolveAppRole({
+            uid: firebaseUid || user.id,
+            username: user.username,
+            appRoles: appRolesIndex,
+          }),
+    [isOwner, firebaseUid, user.id, user.username, appRolesIndex]
+  );
+
+  const isAdminRole = isAppAdminRole(currentAppRole);
+  const isStaffRole = isAppStaffRole(currentAppRole);
+
   useEffect(() => {
     if (!isOwner && showOwnerPanel) {
       setShowOwnerPanel(false);
     }
   }, [isOwner, showOwnerPanel]);
+
+  useEffect(() => {
+    if (!isAdminRole && showAdminPanel) {
+      setShowAdminPanel(false);
+    }
+  }, [isAdminRole, showAdminPanel]);
+
+  useEffect(() => {
+    if (!isStaffRole && showStaffPanel) {
+      setShowStaffPanel(false);
+    }
+  }, [isStaffRole, showStaffPanel]);
 
   const [voiceSession, setVoiceSession] = useState<VoiceSession>({
     active: false,
@@ -1344,6 +1427,92 @@ export default function App() {
     }
     return out;
   }, [liveProfilesByUid, presenceTick]);
+
+  const knownProfiles = useMemo<PublicUserProfile[]>(() => {
+    const byKey = new Map<string, PublicUserProfile>();
+    const addProfile = (prof?: PublicUserProfile | null) => {
+      if (!prof || prof.isBot || prof.id === AI_BUILDER_BOT_UID || prof.id === PRIMORDIAL_BOT_DM_ID) {
+        return;
+      }
+      const handle = normalizeUsernameHandle(prof.username || prof.displayName || prof.id);
+      const key = prof.id && !prof.id.startsWith('acc-') && !prof.id.startsWith('local-')
+        ? prof.id
+        : handle || prof.id;
+      if (!key) return;
+      const existing = byKey.get(key);
+      if (!existing) {
+        byKey.set(key, prof);
+      }
+    };
+
+    for (const prof of Object.values(livePublicProfilesMap)) {
+      addProfile(prof);
+    }
+    for (const dm of dms) {
+      if (dm.isGroup || dm.isBot) continue;
+      addProfile({
+        id: dm.otherUid || dm.id,
+        displayName: dm.name,
+        username: dm.username || normalizeUsernameHandle(dm.name),
+        avatar: dm.avatar,
+        customAvatarUrl: dm.customAvatarUrl,
+        status: dm.status,
+        bio: 'Contacto en Primordial.',
+        bannerColor: '#5865F2',
+        memberSince: 'Noviembre 2026',
+        isBot: false,
+        mutualServers: [],
+      });
+    }
+    for (const srv of servers) {
+      for (const m of srv.members || []) {
+        if (!m.uid || m.uid === AI_BUILDER_BOT_UID) continue;
+        addProfile({
+          id: m.uid,
+          displayName: m.displayName,
+          username: m.username || normalizeUsernameHandle(m.displayName),
+          avatar: m.avatar,
+          customAvatarUrl: m.customAvatarUrl,
+          status: 'online',
+          bio: `Miembro de ${srv.name}.`,
+          bannerColor: '#5865F2',
+          memberSince: 'Noviembre 2026',
+          isBot: false,
+          mutualServers: [srv.name],
+        });
+      }
+    }
+    for (const acc of accounts) {
+      addProfile({
+        id: acc.user.id || acc.id,
+        displayName: acc.user.displayName,
+        username: acc.user.username,
+        avatar: acc.user.avatar,
+        customAvatarUrl: acc.user.customAvatarUrl,
+        status: acc.user.status || 'online',
+        bio: acc.user.bio || 'Cuenta registrada.',
+        bannerColor: acc.user.bannerColor || '#5865F2',
+        memberSince: acc.user.memberSince || 'Noviembre 2026',
+        isBot: false,
+        mutualServers: [],
+      });
+    }
+    if (!Array.from(byKey.values()).some((p) => normalizeUsernameHandle(p.username) === 'snuf')) {
+      addProfile({
+        id: 'snuf-staff',
+        displayName: 'snuf',
+        username: 'snuf',
+        avatar: 'snuf',
+        status: 'online',
+        bio: 'Equipo Staff de Primordial.',
+        bannerColor: '#4f46e5',
+        memberSince: 'Noviembre 2026',
+        isBot: false,
+        mutualServers: [],
+      });
+    }
+    return Array.from(byKey.values());
+  }, [livePublicProfilesMap, dms, servers, accounts]);
 
   // Clean up sender-side pending records once the friendship DM thread exists
   useEffect(() => {
@@ -3557,6 +3726,155 @@ export default function App() {
     showToastMsg('¡Todo desbloqueado al máximo para tu cuenta Owner!');
   };
 
+  const handleAssignAppRole = async (
+    target: { uid: string; username: string; displayName: string },
+    role: 'admin' | 'staff' | 'user'
+  ) => {
+    if (isOwnerUsername(target.username)) {
+      showToastMsg('El rol Owner de @jonh es exclusivo y permanente.');
+      return;
+    }
+    if (role === 'admin' && !isOwner) {
+      showToastMsg('Solo el Owner puede asignar el rol Admin.');
+      return;
+    }
+    if (!isOwner && !isAdminRole) {
+      showToastMsg('No tienes permisos para asignar roles en la app.');
+      return;
+    }
+    const cleanTargetUsername = normalizeUsernameHandle(target.username || target.displayName);
+    const entry: AppRoleAssignment = {
+      uid: target.uid,
+      username: cleanTargetUsername,
+      displayName: target.displayName || cleanTargetUsername || 'Usuario',
+      role,
+      grantedByUid: firebaseUid || user.id,
+      updatedAtMs: Date.now(),
+    };
+
+    const nextLocal = upsertLocalAppRoleOverride(entry);
+    setAppRoles((prev) => {
+      const merged = new Map<string, AppRoleAssignment>();
+      for (const item of [...prev, ...nextLocal]) {
+        const prevItem = merged.get(item.uid);
+        if (!prevItem || (item.updatedAtMs || 0) >= (prevItem.updatedAtMs || 0)) {
+          merged.set(item.uid, item);
+        }
+      }
+      return Array.from(merged.values());
+    });
+
+    const isCloudUid =
+      Boolean(firebaseUid) &&
+      Boolean(target.uid) &&
+      !target.uid.startsWith('acc-') &&
+      !target.uid.startsWith('local-') &&
+      target.uid !== 'snuf-staff';
+
+    if (isCloudUid && isOwner) {
+      if (role === 'user') {
+        await revokeAppRoleInFirestore(target.uid).catch((err) =>
+          console.warn('[AppRole] Firestore revoke fallback to local override:', err)
+        );
+      } else {
+        await assignAppRoleInFirestore({
+          targetUid: target.uid,
+          username: cleanTargetUsername,
+          displayName: entry.displayName,
+          role,
+          grantedByUid: firebaseUid || user.id,
+        }).catch((err) =>
+          console.warn('[AppRole] Firestore assign fallback to local override:', err)
+        );
+      }
+    }
+
+    const label =
+      role === 'admin'
+        ? `⚡ @${cleanTargetUsername || target.displayName} ahora es Admin en la app`
+        : role === 'staff'
+        ? `🛡️ @${cleanTargetUsername || target.displayName} ahora es Staff en la app`
+        : `Rol de @${cleanTargetUsername || target.displayName} cambiado a Usuario`;
+    showToastMsg(label);
+  };
+
+  const handleGiftAiCredits = (amount: number) => {
+    const cleanAmount = Math.max(1, Math.floor(amount));
+    updateAiCredits((prev) => prev + cleanAmount);
+    showToastMsg(`🎁 +${cleanAmount} créditos de IA añadidos`);
+  };
+
+  const handleSendRoleChannelAnnouncement = (text: string): boolean => {
+    const clean = text.trim();
+    if (!clean) return false;
+    const targetSrv = activeServer || servers[0] || allServers[0];
+    const targetCh =
+      targetSrv?.id === activeServer?.id && activeChannelObj && activeChannelObj.type !== 'voice'
+        ? activeChannelObj
+        : targetSrv?.channels.find((c) => c.type !== 'voice') || targetSrv?.channels[0];
+
+    if (!targetSrv || !targetCh) {
+      return false;
+    }
+
+    if (isCuratedServerId(targetSrv.id)) {
+      const localMsg: ChatMessage = {
+        id: `msg-role-${Date.now()}`,
+        authorId: user.id || 'me',
+        authorName: user.displayName,
+        authorAvatar: user.avatar,
+        timestamp: 'Ahora',
+        content: clean,
+        reactions: [],
+      };
+      setCuratedMessagesByChannel((prev) => {
+        const base = prev[targetCh.id] || targetCh.messages || [];
+        const next = { ...prev, [targetCh.id]: [...base, localMsg] };
+        saveCuratedMessages(activeAccountId, next);
+        return next;
+      });
+      return true;
+    }
+
+    if (firebaseUid) {
+      void sendChannelMessage({
+        serverId: targetSrv.id,
+        serverName: targetSrv.name,
+        channelId: targetCh.id,
+        channelName: targetCh.name,
+        currentUser: user,
+        memberUids: (targetSrv.members || []).map((m) => m.uid),
+        content: clean,
+      }).catch(() => {
+        showToastMsg('No se pudo publicar el aviso en el canal.');
+      });
+      return true;
+    }
+
+    const localMsg: ChatMessage = {
+      id: `msg-role-${Date.now()}`,
+      authorId: user.id || 'me',
+      authorName: user.displayName,
+      authorAvatar: user.avatar,
+      timestamp: 'Ahora',
+      content: clean,
+      reactions: [],
+    };
+    setServers((prev) =>
+      prev.map((s) =>
+        s.id === targetSrv.id
+          ? {
+              ...s,
+              channels: s.channels.map((c) =>
+                c.id === targetCh.id ? { ...c, messages: [...c.messages, localMsg] } : c
+              ),
+            }
+          : s
+      )
+    );
+    return true;
+  };
+
   const handleLogout = () => {
     const signingOutUid = firebaseUid;
     try {
@@ -3568,6 +3886,8 @@ export default function App() {
     autoCloudAttemptedRef.current = null;
     claimingCloudRef.current = false;
     setShowOwnerPanel(false);
+    setShowAdminPanel(false);
+    setShowStaffPanel(false);
     setActiveAccountId(null);
     setJoinedServerIds([]);
     setJoinedCuratedIds([]);
@@ -5510,7 +5830,7 @@ export default function App() {
             activeContext.type === 'server' ? activeContext.serverId : null
           }
           credits={aiCredits}
-          isOwner={isOwner}
+          isOwner={isOwner || isAdminRole}
           conversation={aiConversation}
           onUpdateConversation={updateAiConversation}
           onBack={() => setScreen('inicio')}
@@ -5518,11 +5838,8 @@ export default function App() {
           onApplyBuildPlan={handleApplyAiBuildToServer}
           onDeductCredits={(amount) => updateAiCredits((prev) => prev - amount)}
           onGrantBonusCredits={
-            isOwner
-              ? (amount) => {
-                  updateAiCredits((prev) => prev + amount);
-                  showToastMsg(`+${amount} créditos agregados`);
-                }
+            isOwner || isAdminRole
+              ? (amount) => handleGiftAiCredits(amount)
               : undefined
           }
           onNavigateToServer={(serverId) => {
@@ -5549,7 +5866,13 @@ export default function App() {
           shopBundles={INITIAL_SHOP_BUNDLES}
           hasUnclaimedQuests={hasUnclaimedQuests}
           isOwner={isOwner}
+          appRole={currentAppRole}
+          appRolesIndex={appRolesIndex}
+          isAdminRole={isAdminRole}
+          isStaffRole={isStaffRole}
           onOpenOwnerPanel={() => isOwner && setShowOwnerPanel(true)}
+          onOpenAdminPanel={() => isAdminRole && setShowAdminPanel(true)}
+          onOpenStaffPanel={() => isStaffRole && setShowStaffPanel(true)}
           profileViewTrigger={profileViewTrigger}
           initialEditorRequest={profileEditorRequest}
           onConsumeEditorRequest={() => setProfileEditorRequest(null)}
@@ -5697,10 +6020,15 @@ export default function App() {
           theme={theme}
           appPreferences={appPreferences}
           isOwner={isOwner}
+          appRole={currentAppRole}
+          isAdminRole={isAdminRole}
+          isStaffRole={isStaffRole}
           ownedUiThemes={ownedCosmetics.uiThemes}
           ownedVoiceEffects={ownedCosmetics.voiceEntryEffects}
           onChangeVoiceEffect={handleChangeVoiceEffect}
           onOpenOwnerPanel={() => isOwner && setShowOwnerPanel(true)}
+          onOpenAdminPanel={() => isAdminRole && setShowAdminPanel(true)}
+          onOpenStaffPanel={() => isStaffRole && setShowStaffPanel(true)}
           onUpdateAppPreferences={handleUpdateAppPreferences}
           onChangeTheme={setTheme}
           onBack={() => setScreen('tu')}
@@ -5938,6 +6266,7 @@ export default function App() {
         dms={liveDms}
         allServers={allServers}
         liveProfilesByUid={livePublicProfilesMap}
+        appRolesIndex={appRolesIndex}
         typingLabel={activeTypingKey ? typingMap[activeTypingKey] || null : null}
         appPreferences={appPreferences}
         parentCollectionPath={getActiveMessagesCollectionPath() || undefined}
@@ -6197,6 +6526,7 @@ export default function App() {
                 joinedCuratedIds={joinedCuratedIds}
                 dropInRooms={dropInRooms}
                 liveProfilesByUid={livePublicProfilesMap}
+                appRolesIndex={appRolesIndex}
                 onSelectDm={handleSelectDm}
                 onSelectChannel={handleSelectChannel}
                 onJoinVoice={(srvId, chId, chName, srvName) => {
@@ -6900,6 +7230,7 @@ export default function App() {
             : false
         }
         serverRoles={inspectedUser?.roles || []}
+        appRolesIndex={appRolesIndex}
         onClose={() => setInspectedUser(null)}
         onOpenSelfFullProfile={() => {
           setProfileViewTrigger((k) => k + 1);
@@ -6950,12 +7281,106 @@ export default function App() {
           user={user}
           ownedBundleIds={ownedBundleIds}
           shopBundles={INITIAL_SHOP_BUNDLES}
+          appRoles={appRoles}
+          knownProfiles={knownProfiles}
+          aiCredits={aiCredits}
           onClose={() => setShowOwnerPanel(false)}
           onUpdateOwnerProfile={handleOwnerUpdateProfile}
           onUnlockAllEverything={handleOwnerUnlockAllEverything}
           onUnlockAllShopBundles={handleOwnerUnlockAllShopBundles}
           onClearAllShopBundles={handleOwnerClearAllShopBundles}
           onUnlockAllBadges={handleOwnerUnlockAllBadges}
+          onSearchUsers={handleSearchUsers}
+          onAssignAppRole={handleAssignAppRole}
+          onGiftAiCredits={handleGiftAiCredits}
+          onOpenAdminPanel={() => {
+            setShowOwnerPanel(false);
+            setShowAdminPanel(true);
+          }}
+          onOpenStaffPanel={() => {
+            setShowOwnerPanel(false);
+            setShowStaffPanel(true);
+          }}
+          onNotify={showToastMsg}
+        />
+      )}
+      {isAdminRole && showAdminPanel && (
+        <AdminPanelModal
+          isOpen={showAdminPanel}
+          user={user}
+          servers={allServers}
+          appRoles={appRoles}
+          knownProfiles={knownProfiles}
+          aiCredits={aiCredits}
+          canManageRoles={isAdminRole}
+          onClose={() => setShowAdminPanel(false)}
+          onSearchUsers={handleSearchUsers}
+          onAssignStaffRole={(target, role) => handleAssignAppRole(target, role)}
+          onGiftAiCredits={handleGiftAiCredits}
+          onGrantAdminOrbs={(amount) => {
+            const nextUser: UserProfile = {
+              ...user,
+              orbs: Math.min(999_999_999_999_999, (user.orbs || 0) + amount),
+            };
+            setUser(nextUser);
+            flushCloudAccountSync({ user: nextUser });
+            showToastMsg(`+${amount.toLocaleString('es-ES')} Orbs añadidos a tu cuenta`);
+          }}
+          onNavigateToServer={(serverId) => {
+            const target = allServers.find((s) => s.id === serverId);
+            const firstCh =
+              target?.channels.find((c) => c.type !== 'voice' && !c.isPrivate) ||
+              target?.channels[0];
+            setActiveContext({ type: 'server', serverId });
+            setSelectedChannelId(firstCh?.id || null);
+            setScreen('inicio');
+            setMobileChatOpen(false);
+          }}
+          onToggleServerDiscoverable={(serverId, nextDiscoverable) => {
+            setServers((prev) =>
+              prev.map((s) =>
+                s.id === serverId ? { ...s, isDiscoverable: nextDiscoverable } : s
+              )
+            );
+            if (firebaseUid && !isCuratedServerId(serverId)) {
+              void updateFirestoreServer(serverId, {
+                isDiscoverable: nextDiscoverable,
+              }).catch(() => undefined);
+            }
+          }}
+          onSendChannelAnnouncement={handleSendRoleChannelAnnouncement}
+          onInspectUser={(prof) => handleInspectUser(prof.id, prof)}
+          onOpenStaffPanel={() => {
+            setShowAdminPanel(false);
+            setShowStaffPanel(true);
+          }}
+          onNotify={showToastMsg}
+        />
+      )}
+      {isStaffRole && showStaffPanel && (
+        <StaffPanelModal
+          isOpen={showStaffPanel}
+          user={user}
+          servers={allServers}
+          appRoles={appRoles}
+          knownProfiles={knownProfiles}
+          onClose={() => setShowStaffPanel(false)}
+          onSearchUsers={handleSearchUsers}
+          onInspectUser={(prof) => handleInspectUser(prof.id, prof)}
+          onOpenDmWithUser={(prof) => {
+            void handleSendDmFromProfile(prof);
+          }}
+          onNavigateToServer={(serverId) => {
+            const target = allServers.find((s) => s.id === serverId);
+            const firstCh =
+              target?.channels.find((c) => c.type !== 'voice' && !c.isPrivate) ||
+              target?.channels[0];
+            setActiveContext({ type: 'server', serverId });
+            setSelectedChannelId(firstCh?.id || null);
+            setScreen('inicio');
+            setMobileChatOpen(false);
+          }}
+          onSendStaffNotice={handleSendRoleChannelAnnouncement}
           onNotify={showToastMsg}
         />
       )}

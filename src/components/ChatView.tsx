@@ -57,11 +57,12 @@ import { STUDIO_BANNERS } from '../data/discordData';
 import { BoostGemIcon } from './ServerBoostView';
 import { getDisplayNameTextPresentation } from '../utils/displayNameStyle';
 import {
+  AppRoleIndex,
+  getAppRoleBadgeMeta,
   getServerPermissions,
   isOwnerIdentity,
-  isOwnerUsername,
-  isStaffUsername,
   isVerifiedAccount,
+  resolveAppRole,
 } from '../utils/ownerAccess';
 import { sendThreadReply, subscribeToMessageThreads } from '../services/firestoreService';
 import { getLanguageOption, translateChatMessageText } from '../utils/i18n';
@@ -87,6 +88,7 @@ interface ChatViewProps {
   dms?: DirectMessageThread[];
   allServers?: Server[];
   liveProfilesByUid?: Record<string, PublicUserProfile>;
+  appRolesIndex?: AppRoleIndex;
   typingLabel?: string | null;
   appPreferences?: AppPreferences;
   parentCollectionPath?: string;
@@ -275,6 +277,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   dms = [],
   allServers = [],
   liveProfilesByUid = {},
+  appRolesIndex,
   typingLabel,
   appPreferences,
   parentCollectionPath,
@@ -1567,23 +1570,23 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                   isBadgeUnlocked(id as BadgeId, currentUser)
                                 ) as BadgeId | undefined
                               : (liveProfile?.badgeIds?.[0] as BadgeId | undefined);
-                            const tagText = isMe
-                              ? currentUser.serverTag ||
-                                (isOwnerIdentity({
+                            const resolvedRole = msg.authorIsBot
+                              ? ('user' as const)
+                              : isMe &&
+                                isOwnerIdentity({
                                   username: currentUser.username,
                                   email: currentUser.email,
                                 })
-                                  ? '👑 Owner'
-                                  : isStaffUsername(currentUser.username)
-                                  ? '🛡️ Staff'
-                                  : undefined)
-                              : msg.authorTag ||
-                                liveProfile?.serverTag ||
-                                (isOwnerUsername(authorUsername)
-                                  ? '👑 Owner'
-                                  : isStaffUsername(authorUsername)
-                                  ? '🛡️ Staff'
-                                  : undefined);
+                              ? ('owner' as const)
+                              : resolveAppRole({
+                                  uid: isMe ? currentUser.id : msg.authorId,
+                                  username: authorUsername,
+                                  appRoles: appRolesIndex,
+                                });
+                            const roleBadgeLabel = getAppRoleBadgeMeta(resolvedRole)?.label;
+                            const tagText = isMe
+                              ? currentUser.serverTag || roleBadgeLabel
+                              : msg.authorTag || liveProfile?.serverTag || roleBadgeLabel;
                             return (
                               <>
                                 {!msg.authorIsBot && isVerifiedAccount(authorUsername) && (

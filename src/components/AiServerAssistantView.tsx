@@ -483,39 +483,68 @@ export const AiServerAssistantView: React.FC<AiServerAssistantViewProps> = ({
     setIsGenerating(true);
 
     try {
-      const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
-      const aiEndpoint = `${rawApiBase}/api/ai/server-assistant`;
-      const response = await fetch(aiEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          mode: activeMode,
-          prompt: clean,
-          images: imagesToSend.map((img) => ({
-            mimeType: img.mimeType,
-            data: img.dataUrl,
-          })),
-          history: modeHistorySource.slice(-8).map((m) => ({
-            role: m.role,
-            content: m.content,
-          })),
-          serverContext: activeServer
-            ? {
-                name: activeServer.name,
-                description: activeServer.description,
-                existingChannels: activeServer.channels.map((c) => ({
-                  name: c.name,
-                  type: c.type,
-                  category: c.category,
-                })),
-                existingRoles: (activeServer.roles || []).map((r) => ({ name: r.name })),
-              }
-            : { name: 'Nuevo Servidor con IA' },
-        }),
+      const requestBody = JSON.stringify({
+        mode: activeMode,
+        prompt: clean,
+        images: imagesToSend.map((img) => ({
+          mimeType: img.mimeType,
+          data: img.dataUrl,
+        })),
+        history: modeHistorySource.slice(-8).map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
+        serverContext: activeServer
+          ? {
+              name: activeServer.name,
+              description: activeServer.description,
+              existingChannels: activeServer.channels.map((c) => ({
+                name: c.name,
+                type: c.type,
+                category: c.category,
+              })),
+              existingRoles: (activeServer.roles || []).map((r) => ({ name: r.name })),
+            }
+          : { name: 'Nuevo Servidor con IA' },
       });
 
-      const rawText = await response.text();
+      const envApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+      let storedApiBase = '';
+      try {
+        storedApiBase = (localStorage.getItem('primordial_ai_api_base_url_v1') || '')
+          .trim()
+          .replace(/\/+$/, '');
+      } catch {
+        storedApiBase = '';
+      }
+
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+      const port = typeof window !== 'undefined' ? window.location.port : '';
+
+      const candidateBases: string[] = [];
+      const addCandidateBase = (base: string) => {
+        const cleanBase = base.trim().replace(/\/+$/, '');
+        if (!candidateBases.includes(cleanBase)) {
+          candidateBases.push(cleanBase);
+        }
+      };
+
+      if (storedApiBase && /^https?:\/\//i.test(storedApiBase)) {
+        addCandidateBase(storedApiBase);
+      }
+      if (envApiBase) {
+        addCandidateBase(envApiBase);
+      }
+      addCandidateBase('');
+      if ((hostname === 'localhost' || hostname === '127.0.0.1') && port !== '3000') {
+        addCandidateBase('http://localhost:3000');
+      }
+      const sharedCloudRunBase = 'https://ais-pre-qxujvwmfjwomr5bm2vneea-353929929899.us-east1.run.app';
+      if (origin !== sharedCloudRunBase) {
+        addCandidateBase(sharedCloudRunBase);
+      }
+
       type AiApiPayload = {
         error?: string;
         reply?: string;
@@ -534,21 +563,63 @@ export const AiServerAssistantView: React.FC<AiServerAssistantViewProps> = ({
           return null;
         }
       };
-      const data = parseAiPayload(rawText);
+
+      let finalResponse: Response | null = null;
+      let data: AiApiPayload | null = null;
+      let lastNetworkError: unknown = null;
+
+      for (let i = 0; i < candidateBases.length; i++) {
+        const base = candidateBases[i];
+        const aiEndpoint = `${base}/api/ai/server-assistant`;
+        try {
+          const res = await fetch(aiEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: requestBody,
+          });
+          const rawText = await res.text();
+          const parsed = parseAiPayload(rawText);
+
+          // If static host returned 405 or HTML 404 (non-JSON), keep trying fallback backend URLs
+          if (!parsed && (res.status === 405 || res.status === 404 || res.status === 403)) {
+            finalResponse = res;
+            continue;
+          }
+
+          finalResponse = res;
+          data = parsed;
+          break;
+        } catch (fetchErr) {
+          if (fetchErr instanceof DOMException && fetchErr.name === 'AbortError') {
+            throw fetchErr;
+          }
+          lastNetworkError = fetchErr;
+        }
+      }
 
       if (!data) {
-        if (response.status === 405) {
+        if (!finalResponse && lastNetworkError instanceof Error) {
           throw new Error(
-            'El endpoint /api/ai/server-assistant devolvió HTTP 405 porque esta vista se cargó como archivos estáticos sin backend conectado. Si usas la app móvil APK o hosting estático, configura VITE_API_BASE_URL o abre la versión con servidor activo. No se descontaron créditos.'
+            'No se pudo conectar con el servidor de IA. Verifica tu conexión e inténtalo de nuevo (no se descontaron créditos).'
+          );
+        }
+        const statusCode = finalResponse?.status ?? 405;
+        if (statusCode === 405) {
+          throw new Error(
+            'El servicio de IA no respondió en este hosting estático (HTTP 405). Abre la app desde el servidor activo o vuelve a desplegar con worker.js. No se descontaron créditos.'
           );
         }
         throw new Error(
-          `El servidor devolvió una respuesta no válida (HTTP ${response.status}). Intenta de nuevo en unos segundos; no se descontaron créditos.`
+          `El servidor devolvió una respuesta no válida (HTTP ${statusCode}). Intenta de nuevo en unos segundos; no se descontaron créditos.`
         );
       }
 
-      if (!response.ok || data.error) {
-        throw new Error(data.error || `No se pudo completar la respuesta de la IA (HTTP ${response.status}).`);
+      if (!finalResponse?.ok || data.error) {
+        throw new Error(
+          data.error ||
+            `No se pudo completar la respuesta de la IA (HTTP ${finalResponse?.status ?? 500}).`
+        );
       }
 
       const finalElapsed = Math.max(1, Math.round((Date.now() - requestStartMs) / 1000));
@@ -806,13 +877,22 @@ export const AiServerAssistantView: React.FC<AiServerAssistantViewProps> = ({
                   </p>
                 </div>
                 {isOwner && onGrantBonusCredits && (
-                  <button
-                    type="button"
-                    onClick={() => onGrantBonusCredits(100)}
-                    className="w-full py-2 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#a855f7] hover:from-[#5b21b6] hover:to-[#9333ea] text-white font-bold text-[11.5px] cursor-pointer"
-                  >
-                    +100 créditos (Owner)
-                  </button>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onGrantBonusCredits(100)}
+                      className="py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-[11px] cursor-pointer"
+                    >
+                      +100 créditos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onGrantBonusCredits(500)}
+                      className="py-2 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#a855f7] hover:from-[#5b21b6] hover:to-[#9333ea] text-white font-bold text-[11px] cursor-pointer"
+                    >
+                      +500 créditos
+                    </button>
+                  </div>
                 )}
               </div>
             )}

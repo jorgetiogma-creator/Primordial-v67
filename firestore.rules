@@ -323,6 +323,18 @@ service cloud.firestore {
         && isRecentTimestamp(data.updatedAt);
     }
 
+    function isValidAppRole(data, targetUid) {
+      return data.keys().hasAll(['uid', 'username', 'displayName', 'role', 'grantedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'role', 'grantedByUid', 'updatedAtMs', 'updatedAt'])
+        && data.uid == targetUid
+        && nonEmptyStr(data.username, 32)
+        && nonEmptyStr(data.displayName, 40)
+        && data.role in ['admin', 'staff', 'user']
+        && data.grantedByUid == request.auth.uid
+        && (!('updatedAtMs' in data) || data.updatedAtMs is int)
+        && isRecentTimestamp(data.updatedAt);
+    }
+
     // ===============================================================
     // Rules
     // ===============================================================
@@ -657,6 +669,16 @@ service cloud.firestore {
             && (memberUid == request.auth.uid || isServerAdmin(serverId));
         }
       }
+    }
+
+    // App-wide Admin and Staff roles (managed exclusively by the designated Owner)
+    match /appRoles/{targetUid} {
+      allow get: if isVerifiedUser() && isValidId(targetUid);
+      allow list: if isVerifiedUser() && request.query.limit != null && request.query.limit <= 200;
+      allow create, update: if isDesignatedAppOwner()
+        && isValidId(targetUid)
+        && isValidAppRole(request.resource.data, targetUid);
+      allow delete: if isDesignatedAppOwner() && isValidId(targetUid);
     }
 
     // Default deny

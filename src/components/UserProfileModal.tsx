@@ -24,10 +24,11 @@ import {
 } from './DiscordArt';
 import { getDisplayNameTextPresentation } from '../utils/displayNameStyle';
 import {
+  AppRoleIndex,
+  getAppRoleBadgeMeta,
   isOwnerIdentity,
-  isOwnerUsername,
-  isStaffUsername,
   isVerifiedAccount,
+  resolveAppRole,
 } from '../utils/ownerAccess';
 
 interface UserProfileModalProps {
@@ -38,6 +39,7 @@ interface UserProfileModalProps {
   requestSent?: boolean;
   hasIncomingRequest?: boolean;
   serverRoles?: ServerRole[];
+  appRolesIndex?: AppRoleIndex;
   onClose: () => void;
   onSendMessage?: (profile: PublicUserProfile, initialMessage?: string) => void;
   onStartCall?: (profile: PublicUserProfile, video: boolean) => void;
@@ -56,6 +58,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   requestSent = false,
   hasIncomingRequest = false,
   serverRoles = [],
+  appRolesIndex,
   onClose,
   onSendMessage,
   onStartCall,
@@ -264,25 +267,34 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       <Check className="w-2.5 h-2.5 stroke-[3]" /> APP
                     </span>
                   )}
-                  {(profile.serverTag ||
-                    isOwnerUsername(profile.username) ||
-                    isStaffUsername(profile.username) ||
-                    (isSelf &&
-                      isOwnerIdentity({
-                        username: currentUser?.username,
-                        email: currentUser?.email,
-                      }))) && (
-                    <span
-                      className={`px-2 py-0.5 rounded-md border text-[11px] font-bold ${
-                        isStaffUsername(profile.username) && !profile.serverTag
-                          ? 'bg-indigo-500/20 border-indigo-400/35 text-indigo-200'
-                          : 'bg-black/50 border-white/15 text-white'
-                      }`}
-                    >
-                      {profile.serverTag ||
-                        (isStaffUsername(profile.username) ? '🛡️ Staff' : '👑 Owner')}
-                    </span>
-                  )}
+                  {(() => {
+                    const resolvedRole = profile.isBot
+                      ? ('user' as const)
+                      : isSelf &&
+                        isOwnerIdentity({
+                          username: currentUser?.username,
+                          email: currentUser?.email,
+                        })
+                      ? ('owner' as const)
+                      : resolveAppRole({
+                          uid: profile.id,
+                          username: profile.username,
+                          appRoles: appRolesIndex,
+                        });
+                    const roleBadge = getAppRoleBadgeMeta(resolvedRole);
+                    if (!profile.serverTag && !roleBadge) return null;
+                    return (
+                      <span
+                        className={`px-2 py-0.5 rounded-md border text-[11px] font-bold ${
+                          !profile.serverTag && roleBadge
+                            ? roleBadge.className
+                            : 'bg-black/50 border-white/15 text-white'
+                        }`}
+                      >
+                        {profile.serverTag || roleBadge?.label}
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 <div className="flex items-center gap-2 mt-1 flex-wrap text-xs text-[#b5bac1]">

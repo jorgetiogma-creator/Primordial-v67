@@ -337,6 +337,21 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "displayName", "avatar", "muted", "videoOn", "screenSharing", "updatedAt"]
+    },
+    "AppRoleAssignment": {
+      "title": "AppRoleAssignment",
+      "description": "App-wide administrative or staff role assigned by the exclusive Owner",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "staff", "user"] },
+        "grantedByUid": { "type": "string" },
+        "updatedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "displayName", "role", "grantedByUid", "updatedAt"]
     }
   },
   "firestore": {
@@ -411,6 +426,10 @@
     "/servers/{serverId}/channels/{channelId}/rtc/{memberUid}": {
       "schema": { "$ref": "#/entities/VoicePresence" },
       "description": "Active voice channel participants and screen-share presence"
+    },
+    "/appRoles/{uid}": {
+      "schema": { "$ref": "#/entities/AppRoleAssignment" },
+      "description": "App-wide Admin and Staff role assignments managed exclusively by the Owner"
     }
   }
 }

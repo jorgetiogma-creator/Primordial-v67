@@ -5,15 +5,21 @@ import {
   Crown,
   Flame,
   Gem,
+  Gift,
   Palette,
   RotateCcw,
+  Search,
+  Shield,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   UserCog,
+  Users,
   X,
+  Zap,
 } from 'lucide-react';
 import {
+  AppRoleAssignment,
   BadgeId,
   DecorationId,
   DisplayNameColorPreset,
@@ -21,6 +27,7 @@ import {
   NameplateId,
   ProfileEffectId,
   ProfileFrameId,
+  PublicUserProfile,
   ShopBundle,
   UserProfile,
 } from '../types/discord';
@@ -39,18 +46,35 @@ import {
   DISPLAY_NAME_FONT_OPTIONS,
   getDisplayNameTextPresentation,
 } from '../utils/displayNameStyle';
+import {
+  buildAppRolesIndex,
+  getAppRoleBadgeMeta,
+  isOwnerUsername,
+  resolveAppRole,
+} from '../utils/ownerAccess';
 
 interface OwnerPanelModalProps {
   isOpen: boolean;
   user: UserProfile;
   ownedBundleIds: string[];
   shopBundles: ShopBundle[];
+  appRoles?: AppRoleAssignment[];
+  knownProfiles?: PublicUserProfile[];
+  aiCredits?: number;
   onClose: () => void;
   onUpdateOwnerProfile: (patch: Partial<UserProfile>, ensureBundleIds?: string[]) => void;
   onUnlockAllEverything: () => void;
   onUnlockAllShopBundles: () => void;
   onClearAllShopBundles: () => void;
   onUnlockAllBadges: () => void;
+  onSearchUsers?: (query: string) => Promise<PublicUserProfile[]>;
+  onAssignAppRole?: (
+    target: { uid: string; username: string; displayName: string },
+    role: 'admin' | 'staff' | 'user'
+  ) => Promise<void> | void;
+  onGiftAiCredits?: (amount: number) => void;
+  onOpenAdminPanel?: () => void;
+  onOpenStaffPanel?: () => void;
   onNotify: (message: string) => void;
 }
 
@@ -140,23 +164,65 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
   user,
   ownedBundleIds,
   shopBundles,
+  appRoles = [],
+  knownProfiles = [],
+  aiCredits = 500,
   onClose,
   onUpdateOwnerProfile,
   onUnlockAllEverything,
   onUnlockAllShopBundles,
   onClearAllShopBundles,
   onUnlockAllBadges,
+  onSearchUsers,
+  onAssignAppRole,
+  onGiftAiCredits,
+  onOpenAdminPanel,
+  onOpenStaffPanel,
   onNotify,
 }) => {
-  const [tab, setTab] = useState<'orbs' | 'todo' | 'equipar' | 'identidad'>('orbs');
+  const [tab, setTab] = useState<'orbs' | 'roles' | 'todo' | 'equipar' | 'identidad'>('orbs');
   const [customOrbsInput, setCustomOrbsInput] = useState('1000000');
   const [equipFilter, setEquipFilter] = useState<'deco' | 'frame' | 'effect' | 'plate' | 'banner'>(
     'deco'
   );
   const [customTagInput, setCustomTagInput] = useState(user.serverTag || '👑 OWNER');
   const [customSinceInput, setCustomSinceInput] = useState(user.memberSince || '6 nov. 2026');
+  const [roleSearchQuery, setRoleSearchQuery] = useState('');
+  const [roleSearchResults, setRoleSearchResults] = useState<PublicUserProfile[]>([]);
+  const [searchingRoles, setSearchingRoles] = useState(false);
 
   if (!isOpen) return null;
+
+  const appRolesIndex = buildAppRolesIndex(appRoles);
+
+  const handleRunRoleSearch = async (queryText: string) => {
+    setRoleSearchQuery(queryText);
+    const clean = queryText.trim().toLowerCase().replace(/^@+/, '');
+    const localMatches = knownProfiles.filter((p) => {
+      if (!clean) return true;
+      return (
+        p.username.toLowerCase().includes(clean) ||
+        p.displayName.toLowerCase().includes(clean)
+      );
+    });
+    setRoleSearchResults(localMatches);
+
+    if (onSearchUsers && clean.length >= 2) {
+      setSearchingRoles(true);
+      try {
+        const remote = await onSearchUsers(queryText.trim());
+        const merged = new Map<string, PublicUserProfile>();
+        for (const p of [...remote, ...localMatches]) {
+          if (p.id && !merged.has(p.id)) merged.set(p.id, p);
+        }
+        setRoleSearchResults(Array.from(merged.values()));
+      } catch {
+        /* keep localMatches */
+      } finally {
+        setSearchingRoles(false);
+      }
+    }
+  };
 
   const parseSafeOrbs = (raw: string): number | null => {
     const cleaned = raw.replace(/[^0-9]/g, '');
@@ -234,10 +300,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
         </header>
 
         {/* Sub-Tabs */}
-        <div className="grid grid-cols-4 bg-[#14151c] border-b border-white/10 shrink-0">
+        <div className="grid grid-cols-5 bg-[#14151c] border-b border-white/10 shrink-0">
           {(
             [
               { id: 'orbs', label: 'Orbs', icon: OrbsCrystalIcon },
+              { id: 'roles', label: 'Roles', icon: Users },
               { id: 'todo', label: 'Darse todo', icon: Sparkles },
               { id: 'equipar', label: 'Equipar', icon: Palette },
               { id: 'identidad', label: 'Perfil Pro', icon: UserCog },
@@ -250,14 +317,14 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`py-3 px-2 text-xs font-bold flex items-center justify-center gap-1.5 relative cursor-pointer transition-colors ${
+                className={`py-3 px-1.5 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 relative cursor-pointer transition-colors ${
                   active ? 'text-pink-300' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{t.label}</span>
                 {active && (
-                  <span className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-t-full bg-pink-400" />
+                  <span className="absolute bottom-0 inset-x-2 h-[2.5px] rounded-t-full bg-pink-400" />
                 )}
               </button>
             );
@@ -367,6 +434,254 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reiniciar Orbs a 0 (modo prueba)</span>
               </button>
+
+              {onGiftAiCredits && (
+                <div className="rounded-2xl bg-[#161720] border border-purple-400/30 p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-purple-300">
+                      Créditos de IA
+                    </p>
+                    <p className="font-display font-black text-xl text-white tabular-nums mt-0.5 flex items-center gap-1.5">
+                      <Zap className="w-4 h-4 text-purple-300 fill-purple-400" />
+                      <span>{aiCredits.toLocaleString('es-ES')}</span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onGiftAiCredits(500)}
+                    className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#a855f7] hover:brightness-110 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-lg whitespace-nowrap"
+                  >
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>+500 créditos IA</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === 'roles' && (
+            <div className="space-y-4">
+              {/* Quick Access to Admin & Staff Panels + Gift Credits */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {onOpenAdminPanel && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenAdminPanel();
+                    }}
+                    className="px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Zap className="w-4 h-4" />
+                    <span>Abrir Panel Admin</span>
+                  </button>
+                )}
+                {onOpenStaffPanel && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenStaffPanel();
+                    }}
+                    className="px-3 py-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span>Abrir Panel Staff</span>
+                  </button>
+                )}
+                {onGiftAiCredits && (
+                  <button
+                    type="button"
+                    onClick={() => onGiftAiCredits(500)}
+                    className="px-3 py-2.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-100 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Gift className="w-4 h-4" />
+                    <span>+500 créditos IA</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Search Users to Assign Admin / Staff */}
+              <div className="rounded-2xl bg-[#161720] border border-white/10 p-4 space-y-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                    Asignar rol en la app (Admin / Staff)
+                  </p>
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                    Busca cualquier usuario para darle acceso a su Panel de Admin o Panel de Staff.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 rounded-xl bg-[#090a0e] border border-white/15 px-3 h-10">
+                  <Search className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <input
+                    type="text"
+                    value={roleSearchQuery}
+                    onChange={(e) => void handleRunRoleSearch(e.target.value)}
+                    placeholder="Buscar por @usuario o nombre..."
+                    className="flex-1 bg-transparent text-xs font-semibold text-white placeholder:text-zinc-500 focus:outline-none"
+                  />
+                  {searchingRoles && (
+                    <span className="text-[10.5px] text-pink-300 font-semibold">Buscando...</span>
+                  )}
+                </div>
+
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {(() => {
+                    const candidateList = roleSearchQuery.trim()
+                      ? roleSearchResults
+                      : knownProfiles.slice(0, 20);
+                    if (candidateList.length === 0) {
+                      return (
+                        <p className="text-xs text-zinc-400 py-3 text-center">
+                          {roleSearchQuery.trim()
+                            ? 'No se encontraron usuarios con ese nombre.'
+                            : 'Escribe al menos 2 letras para buscar usuarios registrados.'}
+                        </p>
+                      );
+                    }
+                    return candidateList.map((target) => {
+                      const targetRole = resolveAppRole({
+                        uid: target.id,
+                        username: target.username,
+                        appRoles: appRolesIndex,
+                      });
+                      const badgeMeta = getAppRoleBadgeMeta(targetRole);
+                      const isTargetOwner = isOwnerUsername(target.username);
+                      return (
+                        <div
+                          key={target.id}
+                          className="p-2.5 rounded-xl bg-[#0f1016] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <UserAvatar
+                              avatar={target.avatar}
+                              customAvatarUrl={target.customAvatarUrl}
+                              status={target.status}
+                              size="sm"
+                              borderColor="#0f1016"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-xs font-bold text-white truncate">
+                                  {target.displayName}
+                                </span>
+                                {badgeMeta && (
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${badgeMeta.className}`}
+                                  >
+                                    {badgeMeta.label}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-zinc-400 truncate">@{target.username}</p>
+                            </div>
+                          </div>
+
+                          {isTargetOwner ? (
+                            <span className="text-[11px] font-bold text-pink-300 shrink-0">
+                              Owner único
+                            </span>
+                          ) : (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {(
+                                [
+                                  { id: 'admin', label: 'Admin', activeCls: 'bg-amber-500 text-black border-amber-400' },
+                                  { id: 'staff', label: 'Staff', activeCls: 'bg-indigo-500 text-white border-indigo-400' },
+                                  { id: 'user', label: 'Usuario', activeCls: 'bg-zinc-600 text-white border-zinc-500' },
+                                ] as const
+                              ).map((opt) => {
+                                const isCurrent = targetRole === opt.id;
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() =>
+                                      void onAssignAppRole?.(
+                                        {
+                                          uid: target.id,
+                                          username: target.username,
+                                          displayName: target.displayName,
+                                        },
+                                        opt.id
+                                      )
+                                    }
+                                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer transition-all ${
+                                      isCurrent
+                                        ? opt.activeCls
+                                        : 'bg-white/[0.05] hover:bg-white/[0.12] border-white/10 text-zinc-300'
+                                    }`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
+
+              {/* Current Assigned Team */}
+              <div className="rounded-2xl bg-[#161720] border border-white/10 p-4 space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                  Equipo actual (Admin & Staff)
+                </p>
+                {appRoles.filter((r) => r.role === 'admin' || r.role === 'staff').length === 0 ? (
+                  <p className="text-xs text-zinc-400">
+                    @snuf tiene Staff por defecto. Usa el buscador arriba para dar Admin o Staff a cualquier usuario.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {appRoles
+                      .filter((r) => r.role === 'admin' || r.role === 'staff')
+                      .map((entry) => {
+                        const badgeMeta = getAppRoleBadgeMeta(entry.role);
+                        return (
+                          <div
+                            key={entry.uid}
+                            className="px-3 py-2 rounded-xl bg-[#0f1016] border border-white/10 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-white truncate">
+                                  {entry.displayName}
+                                </span>
+                                {badgeMeta && (
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${badgeMeta.className}`}
+                                  >
+                                    {badgeMeta.label}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-zinc-400 truncate">@{entry.username}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void onAssignAppRole?.(
+                                  {
+                                    uid: entry.uid,
+                                    username: entry.username,
+                                    displayName: entry.displayName,
+                                  },
+                                  'user'
+                                )
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/30 text-[11px] font-bold text-red-200 cursor-pointer shrink-0"
+                            >
+                              Quitar rol
+                            </button>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

@@ -15,14 +15,17 @@ import {
   Pencil,
   Plus,
   Search,
+  Shield,
   ShoppingBag,
   Smile,
   Sparkles,
   Store,
   Upload,
   X,
+  Zap,
 } from 'lucide-react';
 import {
+  AppRole,
   AvatarKey,
   BadgeId,
   DecorationId,
@@ -58,7 +61,12 @@ import {
   UserAvatar,
   VerifiedBadge,
 } from './DiscordArt';
-import { isOwnerUsername, isStaffUsername, isVerifiedAccount } from '../utils/ownerAccess';
+import {
+  AppRoleIndex,
+  getAppRoleBadgeMeta,
+  isVerifiedAccount,
+  resolveAppRole,
+} from '../utils/ownerAccess';
 import {
   findBundleForCosmetic,
   getOwnedCosmetics,
@@ -82,7 +90,13 @@ interface ProfileViewProps {
   shopBundles: ShopBundle[];
   hasUnclaimedQuests: boolean;
   isOwner?: boolean;
+  appRole?: AppRole;
+  appRolesIndex?: AppRoleIndex;
+  isAdminRole?: boolean;
+  isStaffRole?: boolean;
   onOpenOwnerPanel?: () => void;
+  onOpenAdminPanel?: () => void;
+  onOpenStaffPanel?: () => void;
   profileViewTrigger?: number;
   initialEditorRequest?: { tab: 'principal' | 'servidor'; serverId?: string } | null;
   onConsumeEditorRequest?: () => void;
@@ -517,7 +531,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   shopBundles,
   hasUnclaimedQuests,
   isOwner = false,
+  appRole,
+  appRolesIndex,
+  isAdminRole = false,
+  isStaffRole = false,
   onOpenOwnerPanel,
+  onOpenAdminPanel,
+  onOpenStaffPanel,
   profileViewTrigger = 0,
   initialEditorRequest,
   onConsumeEditorRequest,
@@ -528,6 +548,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onQueueNitroNameStyle,
   onShowToast,
 }) => {
+  const effectiveAppRole: AppRole =
+    appRole ||
+    (isOwner
+      ? 'owner'
+      : resolveAppRole({ uid: user.id, username: user.username, appRoles: appRolesIndex }));
+  const effectiveRoleBadge = getAppRoleBadgeMeta(effectiveAppRole);
+  const canOpenAdmin = isAdminRole || effectiveAppRole === 'owner' || effectiveAppRole === 'admin';
+  const canOpenStaff =
+    isStaffRole ||
+    effectiveAppRole === 'owner' ||
+    effectiveAppRole === 'admin' ||
+    effectiveAppRole === 'staff';
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'principal' | 'actividad' | 'deseos'>('principal');
   const [showTuneaCard, setShowTuneaCard] = useState(true);
@@ -816,6 +848,26 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <span>Owner</span>
                 </button>
               )}
+              {!isOwner && canOpenAdmin && onOpenAdminPanel && (
+                <button
+                  onClick={onOpenAdminPanel}
+                  title="Abrir Panel de Admin"
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-white/20 text-white text-xs font-extrabold transition-all cursor-pointer shadow-[0_8px_20px_-4px_rgba(245,158,11,0.55)] active:scale-95"
+                >
+                  <Zap className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>Admin</span>
+                </button>
+              )}
+              {!isOwner && !canOpenAdmin && canOpenStaff && onOpenStaffPanel && (
+                <button
+                  onClick={onOpenStaffPanel}
+                  title="Abrir Panel de Staff"
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:brightness-110 border border-white/20 text-white text-xs font-extrabold transition-all cursor-pointer shadow-[0_8px_20px_-4px_rgba(99,102,241,0.55)] active:scale-95"
+                >
+                  <Shield className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>Staff</span>
+                </button>
+              )}
               {activeProfileEffect !== 'none' && (
                 <button
                   onClick={() => setEffectPlayKey((k) => k + 1)}
@@ -893,23 +945,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       {isVerifiedAccount(user.username) && <VerifiedBadge size="md" />}
                       <ChevronDown className="w-4.5 h-4.5 text-[var(--dc-text-secondary)]" />
                     </button>
-                    {(user.serverTag ||
-                      isOwner ||
-                      isOwnerUsername(user.username) ||
-                      isStaffUsername(user.username)) && (
+                    {(user.serverTag || effectiveRoleBadge) && (
                       <button
                         onClick={() => {
                           openEditor('principal');
                           setActivePickerSheet('server-tag');
                         }}
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-[11.5px] font-bold cursor-pointer transition-colors ${
-                          isStaffUsername(user.username) && !user.serverTag
-                            ? 'bg-indigo-500/20 border-indigo-400/35 text-indigo-200 hover:bg-indigo-500/30'
+                          !user.serverTag && effectiveRoleBadge
+                            ? `${effectiveRoleBadge.className} hover:brightness-110`
                             : 'bg-[#181920] border-white/15 text-white hover:bg-[#22242e]'
                         }`}
                       >
-                        {user.serverTag ||
-                          (isStaffUsername(user.username) ? '🛡️ Staff' : '👑 Owner')}
+                        {user.serverTag || effectiveRoleBadge?.label}
                       </button>
                     )}
                   </div>
@@ -1609,19 +1657,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             >
                               {draftName || user.displayName}
                             </h3>
-                            {(draftServerTag ||
-                              isOwner ||
-                              isOwnerUsername(user.username) ||
-                              isStaffUsername(user.username)) && (
+                            {(draftServerTag || effectiveRoleBadge) && (
                               <span
                                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-[11.5px] font-bold ${
-                                  isStaffUsername(user.username) && !draftServerTag
-                                    ? 'bg-indigo-500/20 border-indigo-400/35 text-indigo-200'
+                                  !draftServerTag && effectiveRoleBadge
+                                    ? effectiveRoleBadge.className
                                     : 'bg-[#181920] border-white/15 text-white'
                                 }`}
                               >
-                                {draftServerTag ||
-                                  (isStaffUsername(user.username) ? '🛡️ Staff' : '👑 Owner')}
+                                {draftServerTag || effectiveRoleBadge?.label}
                               </span>
                             )}
                           </div>

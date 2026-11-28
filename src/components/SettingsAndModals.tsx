@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, AtSign, Award, Bell, Check, CheckCheck, ChevronRight, Clapperboard, Clock, Crown, Gamepad2, Globe, Headphones, HeadphoneOff, HelpCircle, Info, Languages, Link2, LogOut, Mail, Maximize2, MessageSquare, MessageSquareMore, Mic, MicOff, Minimize2, Monitor, Music, Palette, PenTool, PhoneCall, PhoneOff, Plus, QrCode, Search, Settings, Share2, Shield, Smartphone, Sparkles, Store, Trash2, Upload, User, UserCheck, UserPlus, Users, Video, VideoOff, Volume2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, AtSign, Award, Bell, Check, CheckCheck, ChevronRight, Clapperboard, Clock, Crown, Gamepad2, Globe, Headphones, HeadphoneOff, HelpCircle, Info, Languages, Link2, LogOut, Mail, Maximize2, MessageSquare, MessageSquareMore, Mic, MicOff, Minimize2, Monitor, Music, Palette, PenTool, PhoneCall, PhoneOff, Plus, QrCode, Search, Settings, Share2, Shield, Smartphone, Sparkles, Store, Trash2, Upload, User, UserCheck, UserPlus, Users, Video, VideoOff, Volume2, X, Zap } from 'lucide-react';
 import {
   AppLanguage,
   AppPreferences,
+  AppRole,
   AvatarKey,
   CreateServerPayload,
   DirectMessageThread,
@@ -81,10 +82,15 @@ export const SettingsView: React.FC<{
   theme: ThemeMode;
   appPreferences?: AppPreferences;
   isOwner?: boolean;
+  appRole?: AppRole;
+  isAdminRole?: boolean;
+  isStaffRole?: boolean;
   ownedUiThemes?: Set<ThemeMode>;
   ownedVoiceEffects?: Set<VoiceEntryEffectId>;
   onChangeVoiceEffect?: (effectId: VoiceEntryEffectId) => void;
   onOpenOwnerPanel?: () => void;
+  onOpenAdminPanel?: () => void;
+  onOpenStaffPanel?: () => void;
   onUpdateAppPreferences?: (patch: Partial<AppPreferences>) => void;
   onChangeTheme: (t: ThemeMode) => void;
   onBack: () => void;
@@ -108,10 +114,15 @@ export const SettingsView: React.FC<{
     autoTranslateMessages: false,
   },
   isOwner = false,
+  appRole,
+  isAdminRole = false,
+  isStaffRole = false,
   ownedUiThemes,
   ownedVoiceEffects,
   onChangeVoiceEffect,
   onOpenOwnerPanel,
+  onOpenAdminPanel,
+  onOpenStaffPanel,
   onUpdateAppPreferences,
   onChangeTheme,
   onBack,
@@ -715,13 +726,60 @@ export const SettingsView: React.FC<{
                           Panel de Owner
                         </span>
                         <span className="text-[11px] text-zinc-400 block truncate">
-                          Darse Orbs, Nitro, insignias y todos los artículos
+                          Roles globales, créditos IA, Orbs, Nitro y cosméticos
                         </span>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-pink-300 shrink-0" />
                   </button>
                 )}
+                {(isAdminRole || isOwner || appRole === 'admin' || appRole === 'owner') &&
+                  onOpenAdminPanel && (
+                    <button
+                      type="button"
+                      onClick={onOpenAdminPanel}
+                      className="w-full px-4 py-3.5 flex items-center justify-between bg-gradient-to-r from-amber-500/16 via-orange-500/10 to-amber-600/15 hover:from-amber-500/25 hover:to-orange-500/25 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <Zap className="w-5 h-5 text-amber-400 shrink-0" />
+                        <div className="min-w-0 text-left">
+                          <span className="text-[15px] font-bold text-amber-200 block truncate">
+                            Panel de Admin
+                          </span>
+                          <span className="text-[11px] text-zinc-400 block truncate">
+                            Gestión de usuarios, Staff, servidores y créditos IA
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-amber-300 shrink-0" />
+                    </button>
+                  )}
+                {(isStaffRole ||
+                  isAdminRole ||
+                  isOwner ||
+                  appRole === 'staff' ||
+                  appRole === 'admin' ||
+                  appRole === 'owner') &&
+                  onOpenStaffPanel && (
+                    <button
+                      type="button"
+                      onClick={onOpenStaffPanel}
+                      className="w-full px-4 py-3.5 flex items-center justify-between bg-gradient-to-r from-indigo-500/16 via-violet-500/10 to-indigo-600/15 hover:from-indigo-500/25 hover:to-violet-500/25 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <Shield className="w-5 h-5 text-indigo-400 shrink-0" />
+                        <div className="min-w-0 text-left">
+                          <span className="text-[15px] font-bold text-indigo-200 block truncate">
+                            Panel de Staff
+                          </span>
+                          <span className="text-[11px] text-zinc-400 block truncate">
+                            Directorio de miembros, bitácora y avisos oficiales
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-indigo-300 shrink-0" />
+                    </button>
+                  )}
                 {accountRows.map((row) => {
                   const Icon = row.icon;
                   return (

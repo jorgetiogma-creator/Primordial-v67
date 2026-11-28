@@ -19,6 +19,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
+  AppRoleAssignment,
   AvatarKey,
   BadgeId,
   Channel,
@@ -2458,5 +2459,72 @@ export async function sendAiBotChannelMessage(params: {
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeToAppRoles(
+  onData: (roles: AppRoleAssignment[]) => void
+): Unsubscribe {
+  const path = 'appRoles';
+  return onSnapshot(
+    query(collection(db, path), limit(200)),
+    (snap) => {
+      const list: AppRoleAssignment[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const roleVal = d.role;
+        if (roleVal === 'admin' || roleVal === 'staff' || roleVal === 'user') {
+          list.push({
+            uid: String(d.uid || docSnap.id),
+            username: String(d.username || ''),
+            displayName: String(d.displayName || d.username || 'Usuario'),
+            role: roleVal,
+            grantedByUid: String(d.grantedByUid || ''),
+            updatedAtMs: typeof d.updatedAtMs === 'number' ? d.updatedAtMs : undefined,
+          });
+        }
+      });
+      onData(list);
+    },
+    (error) => {
+      console.warn('App roles listener fallback to local cache:', error?.message || error);
+    }
+  );
+}
+
+export async function assignAppRoleInFirestore(params: {
+  targetUid: string;
+  username: string;
+  displayName: string;
+  role: 'admin' | 'staff' | 'user';
+  grantedByUid: string;
+}): Promise<void> {
+  const { targetUid, username, displayName, role, grantedByUid } = params;
+  const cleanUid = targetUid.trim();
+  if (!cleanUid) return;
+  const path = `appRoles/${cleanUid}`;
+  try {
+    await setDoc(doc(db, 'appRoles', cleanUid), {
+      uid: cleanUid,
+      username: clampStr(username, 32) || cleanUid.slice(0, 12),
+      displayName: clampStr(displayName, 40) || clampStr(username, 40) || 'Usuario',
+      role,
+      grantedByUid,
+      updatedAtMs: Date.now(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function revokeAppRoleInFirestore(targetUid: string): Promise<void> {
+  const cleanUid = targetUid.trim();
+  if (!cleanUid) return;
+  const path = `appRoles/${cleanUid}`;
+  try {
+    await deleteDoc(doc(db, 'appRoles', cleanUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }

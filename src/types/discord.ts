@@ -810,3 +810,13 @@ export interface AiConversationState {
   mode: 'build' | 'chat';
 }
 
+export type AppRole = 'owner' | 'admin' | 'staff' | 'user';
+
+export interface AppRoleAssignment {
+  uid: string;
+  username: string;
+  displayName: string;
+  role: 'admin' | 'staff' | 'user';
+  grantedByUid: string;
+  updatedAtMs?: number;
+}

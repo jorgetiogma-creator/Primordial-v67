@@ -237,7 +237,7 @@ export async function onRequestPost(context) {
 
   const history = Array.isArray(body?.history) ? body.history : [];
   const serverContext = body?.serverContext || {};
-  const modelName = context?.env?.GEMINI_MODEL || 'gemini-2.5-flash';
+  const modelName = context?.env?.GEMINI_MODEL || 'gemini-4-hydrogen';
 
   const systemInstruction =
     mode === 'chat'
@@ -288,6 +288,7 @@ export async function onRequestPost(context) {
           contents: [{ role: 'user', parts: buildMultimodalParts(textPrompt, images) }],
           generationConfig: {
             responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel: 'LOW' },
           },
         }),
       }

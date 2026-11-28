@@ -54,10 +54,11 @@ import {
 import { BoostGemIcon } from './ServerBoostView';
 import { getDisplayNameTextPresentation } from '../utils/displayNameStyle';
 import {
+  AppRoleIndex,
+  getAppRoleBadgeMeta,
   getServerPermissions,
-  isOwnerUsername,
-  isStaffUsername,
   isVerifiedAccount,
+  resolveAppRole,
 } from '../utils/ownerAccess';
 import { useTranslation } from '../utils/i18n';
 
@@ -80,6 +81,7 @@ interface MessagesPanelProps {
   joinedCuratedIds?: string[];
   dropInRooms?: DropInVoiceRoom[];
   liveProfilesByUid?: Record<string, PublicUserProfile>;
+  appRolesIndex?: AppRoleIndex;
   onSelectDm: (dmId: string) => void;
   onSelectChannel: (serverId: string, channelId: string) => void;
   onJoinVoice: (serverId: string, channelId: string, channelName: string, serverName: string) => void;
@@ -121,6 +123,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({
   joinedCuratedIds = [],
   dropInRooms = [],
   liveProfilesByUid = {},
+  appRolesIndex,
   onSelectDm,
   onSelectChannel,
   onJoinVoice,
@@ -1516,21 +1519,30 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({
                           <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
                         )}
 
-                        {(dm.serverTag ||
-                          (!dm.isGroup &&
-                            !dm.isBot &&
-                            (isOwnerUsername(dm.username) || isStaffUsername(dm.username)))) && (
-                          <span
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10.5px] font-semibold shrink-0 ${
-                              isStaffUsername(dm.username) && !dm.serverTag
-                                ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-400/30'
-                                : 'bg-black/15 dark:bg-white/10 text-[var(--dc-text-secondary)]'
-                            }`}
-                          >
-                            {dm.serverTag ||
-                              (isStaffUsername(dm.username) ? '🛡️ Staff' : '👑 Owner')}
-                          </span>
-                        )}
+                        {(() => {
+                          const dmRoleBadge =
+                            !dm.isGroup && !dm.isBot
+                              ? getAppRoleBadgeMeta(
+                                  resolveAppRole({
+                                    uid: dm.otherUid || dm.id,
+                                    username: dm.username,
+                                    appRoles: appRolesIndex,
+                                  })
+                                )
+                              : null;
+                          if (!dm.serverTag && !dmRoleBadge) return null;
+                          return (
+                            <span
+                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10.5px] font-semibold shrink-0 ${
+                                !dm.serverTag && dmRoleBadge
+                                  ? dmRoleBadge.className
+                                  : 'bg-black/15 dark:bg-white/10 text-[var(--dc-text-secondary)]'
+                              }`}
+                            >
+                              {dm.serverTag || dmRoleBadge?.label}
+                            </span>
+                          );
+                        })()}
 
                         {dm.isBot && (
                           <span className="px-1 py-[1px] rounded bg-[#5865F2] text-[9.5px] font-bold text-white uppercase tracking-wide shrink-0">
