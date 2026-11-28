@@ -41,6 +41,7 @@ import {
   SafeImage,
   UserAvatar,
 } from './DiscordArt';
+import { STUDIO_BANNERS } from '../data/discordData';
 
 interface ShopViewProps {
   user: UserProfile;
@@ -62,24 +63,38 @@ interface ShopViewProps {
 const getBundleArtUrl = (variant: ShopBundle['artVariant']): string | null => {
   switch (variant) {
     case 'atelier':
-      return GENERATED_ASSETS.shopHeroAtelier;
+      return STUDIO_BANNERS.atelier;
     case 'kintsugi':
-      return GENERATED_ASSETS.shopKintsugiGold;
+      return STUDIO_BANNERS.kintsugi;
     case 'eclipse':
-      return GENERATED_ASSETS.shopEclipseIndigo;
+      return STUDIO_BANNERS.eclipse;
     case 'sakura':
-      return GENERATED_ASSETS.shopSakuraSumi;
+      return STUDIO_BANNERS.sakura;
     case 'chronos':
-      return GENERATED_ASSETS.shopChronosPrism;
+      return STUDIO_BANNERS.chronos;
     case 'carmesi':
-      return GENERATED_ASSETS.shopCrimsonRonin;
+    case 'studio-carmesi':
+      return STUDIO_BANNERS.carmesi;
+    case 'studio-oled':
+      return STUDIO_BANNERS.oled;
+    case 'studio-dusk':
+      return STUDIO_BANNERS.dusk;
+    case 'studio-titanio':
+      return STUDIO_BANNERS.titanio;
+    case 'studio-zafiro':
+      return STUDIO_BANNERS.zafiro;
+    case 'studio-esmeralda':
+      return STUDIO_BANNERS.esmeralda;
+    case 'studio-arena':
+      return STUDIO_BANNERS.arena;
+    case 'studio-platino':
+      return STUDIO_BANNERS.platino;
     default:
       return null;
   }
 };
 
-const needsEdgeCrop = (url: string | null) =>
-  url === GENERATED_ASSETS.shopEclipseIndigo || url === GENERATED_ASSETS.shopSakuraSumi;
+const needsEdgeCrop = (_url: string | null) => false;
 
 interface BundleThemeMeta {
   gradient: string;
@@ -158,6 +173,49 @@ const getBundleTheme = (variant: ShopBundle['artVariant']): BundleThemeMeta => {
         glow: 'rgba(168, 85, 247, 0.4)',
         stageBg: '#0f0a1c',
       };
+    case 'studio-oled':
+      return {
+        gradient: 'from-[#141418] via-[#0a0a0d] to-[#040406]',
+        glow: 'rgba(228, 228, 231, 0.24)',
+        stageBg: '#070709',
+      };
+    case 'studio-dusk':
+      return {
+        gradient: 'from-[#312e81] via-[#171936] to-[#090a12]',
+        glow: 'rgba(129, 140, 248, 0.36)',
+        stageBg: '#0d0e1a',
+      };
+    case 'studio-titanio':
+    case 'studio-platino':
+      return {
+        gradient: 'from-[#334155] via-[#1e293b] to-[#0a0d14]',
+        glow: 'rgba(203, 213, 225, 0.32)',
+        stageBg: '#0d111a',
+      };
+    case 'studio-zafiro':
+      return {
+        gradient: 'from-[#0c2a4d] via-[#0a1b33] to-[#060c18]',
+        glow: 'rgba(56, 189, 248, 0.36)',
+        stageBg: '#071222',
+      };
+    case 'studio-esmeralda':
+      return {
+        gradient: 'from-[#062c22] via-[#061d17] to-[#040c09]',
+        glow: 'rgba(52, 211, 153, 0.34)',
+        stageBg: '#061510',
+      };
+    case 'studio-arena':
+      return {
+        gradient: 'from-[#2e2318] via-[#1c1610] to-[#0d0a08]',
+        glow: 'rgba(251, 191, 36, 0.3)',
+        stageBg: '#14100b',
+      };
+    case 'studio-carmesi':
+      return {
+        gradient: 'from-[#3b0d17] via-[#1d080d] to-[#080405]',
+        glow: 'rgba(244, 63, 94, 0.36)',
+        stageBg: '#120609',
+      };
     default:
       return {
         gradient: 'from-[#13141c] via-[#0c0d13] to-[#07080b]',
@@ -202,7 +260,7 @@ const COLLECTION_META: Record<ShopCollectionId, CollectionMeta> = {
     id: 'kintsugi',
     title: 'KINTSUGI IMPERIAL',
     subtitle: 'Laca urushi negra con vetas fundidas de oro de 24 quilates y marcos tallados.',
-    backdropUrl: GENERATED_ASSETS.shopKintsugiGold,
+    backdropUrl: STUDIO_BANNERS.kintsugi,
     accentGradient: 'from-[#241a08]/95 via-[#110e09]/82 to-[#070709]/98',
     titleStyleClass:
       'font-display font-bold tracking-[0.08em] uppercase text-amber-200 drop-shadow-[0_2px_12px_rgba(245,208,97,0.35)]',
@@ -211,7 +269,7 @@ const COLLECTION_META: Record<ShopCollectionId, CollectionMeta> = {
     id: 'eclipse',
     title: 'ECLIPSE ASTRAL',
     subtitle: 'Astrolabios en plata lunar, órbitas índigo y marcos celestes de alta precisión.',
-    backdropUrl: GENERATED_ASSETS.shopEclipseIndigo,
+    backdropUrl: STUDIO_BANNERS.eclipse,
     accentGradient: 'from-[#101430]/95 via-[#0b0d1b]/82 to-[#07080c]/98',
     titleStyleClass:
       'font-display font-bold tracking-[0.08em] uppercase text-indigo-100 drop-shadow-[0_2px_12px_rgba(129,140,248,0.4)]',
@@ -220,7 +278,7 @@ const COLLECTION_META: Record<ShopCollectionId, CollectionMeta> = {
     id: 'sakura',
     title: 'SAKURA SUMI-E',
     subtitle: 'Tinta japonesa, papel de arroz y pétalos rosados en trazos minimalistas.',
-    backdropUrl: GENERATED_ASSETS.shopSakuraSumi,
+    backdropUrl: STUDIO_BANNERS.sakura,
     accentGradient: 'from-[#26111c]/95 via-[#130c12]/82 to-[#08070a]/98',
     titleStyleClass:
       'font-display font-bold tracking-[0.06em] uppercase text-pink-100 drop-shadow-[0_2px_12px_rgba(244,114,182,0.35)]',
@@ -229,7 +287,7 @@ const COLLECTION_META: Record<ShopCollectionId, CollectionMeta> = {
     id: 'chronos',
     title: 'CHRONOS TITANIO',
     subtitle: 'Titanio cepillado, cristal prismático y visores de refracción cian.',
-    backdropUrl: GENERATED_ASSETS.shopChronosPrism,
+    backdropUrl: STUDIO_BANNERS.chronos,
     accentGradient: 'from-[#091d2b]/95 via-[#0b121c]/82 to-[#07080b]/98',
     titleStyleClass:
       'font-display font-bold tracking-[0.08em] uppercase text-sky-100 drop-shadow-[0_2px_12px_rgba(56,189,248,0.4)]',
@@ -238,7 +296,7 @@ const COLLECTION_META: Record<ShopCollectionId, CollectionMeta> = {
     id: 'carmesi',
     title: 'CARMESÍ DAMASCO',
     subtitle: 'Acero damasco forjado, seda carmesí y filos escarlata de colección.',
-    backdropUrl: GENERATED_ASSETS.shopCrimsonRonin,
+    backdropUrl: STUDIO_BANNERS.carmesi,
     accentGradient: 'from-[#2b0910]/95 via-[#17090d]/82 to-[#080608]/98',
     titleStyleClass:
       'font-display font-bold tracking-[0.08em] uppercase text-rose-100 drop-shadow-[0_2px_12px_rgba(244,63,94,0.42)]',
@@ -247,15 +305,15 @@ const COLLECTION_META: Record<ShopCollectionId, CollectionMeta> = {
     id: 'personalizacion',
     title: 'INTERFAZ Y SONIDO',
     subtitle: 'Temas cromáticos globales, entradas de voz sintetizadas e insignias exclusivas.',
-    backdropUrl: GENERATED_ASSETS.shopHeroAtelier,
+    backdropUrl: STUDIO_BANNERS.atelier,
     accentGradient: 'from-[#1a1130]/95 via-[#0e0c18]/82 to-[#07080b]/98',
     titleStyleClass: 'font-display font-bold tracking-tight uppercase text-white',
   },
   banners: {
     id: 'banners',
     title: 'BANNERS DE ESTUDIO',
-    subtitle: 'Escenarios panorámicos curados para la cabecera de tu perfil.',
-    backdropUrl: GENERATED_ASSETS.shopHeroAtelier,
+    subtitle: 'Degradados limpios y superficies minimalistas para la cabecera de tu perfil.',
+    backdropUrl: STUDIO_BANNERS.oled,
     accentGradient: 'from-[#141422]/95 via-[#0d0e15]/82 to-[#07080b]/98',
     titleStyleClass: 'font-display font-bold tracking-tight uppercase text-white',
   },
@@ -1324,34 +1382,27 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 </div>
               ) : (
                 <div className="px-4 pt-5 space-y-10">
-                  {/* Single Flagship Atelier Hero (16:9 native) */}
-                  <section className="relative rounded-3xl overflow-hidden border border-white/[0.1] bg-[#0b0c11] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.95)]">
-                    <div className="relative aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden">
-                      <img
-                        src={GENERATED_ASSETS.shopHeroAtelier}
-                        alt="Atelier Primordial"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover object-center"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#07080b] via-[#07080b]/45 to-black/20" />
-                      <div className="absolute inset-0 bg-gradient-to-r from-[#07080b]/95 via-[#07080b]/55 to-transparent" />
-                      <div className="absolute inset-0 p-5 sm:p-8 flex flex-col justify-end sm:justify-center max-w-xl">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-300/90 mb-1.5">
-                          Colección Atelier 2026
+                  {/* Clean Minimalist Studio Hero Banner (Zero Heavy AI Imagery) */}
+                  <section className="relative rounded-3xl overflow-hidden border border-white/[0.1] bg-gradient-to-br from-[#141624] via-[#0d0e16] to-[#08090d] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.95)]">
+                    <div className="relative p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                      <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-500/12 blur-3xl pointer-events-none" />
+                      <div className="relative z-10 max-w-xl">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-indigo-300 mb-1.5">
+                          Tienda Primordial · {bundles.length} artículos
                         </p>
-                        <h2 className="font-display font-bold text-2xl sm:text-4xl text-white tracking-tight leading-tight">
-                          Estética arquitectónica y metales nobles para tu perfil
+                        <h2 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight leading-tight">
+                          Marcos, decoraciones, placas y banners limpios para tu perfil
                         </h2>
-                        <p className="text-xs sm:text-sm text-zinc-300 mt-2 max-w-md leading-relaxed">
-                          Marcos sin distorsión, aros tallados, placas pintadas y efectos inmersivos diseñados desde cero.
+                        <p className="text-xs sm:text-sm text-zinc-400 mt-2 max-w-md leading-relaxed">
+                          Personaliza tu cuenta con degradados de estudio, anillos minimalistas, placas sin ruido y efectos sutiles.
                         </p>
                         <div className="flex flex-wrap items-center gap-2.5 mt-4">
                           <button
                             type="button"
-                            onClick={() => openCollectionPage('kintsugi')}
-                            className="h-10 px-4 rounded-xl bg-white text-[#09090d] hover:bg-zinc-200 text-xs font-bold cursor-pointer transition-colors"
+                            onClick={() => setActiveCategory('banners')}
+                            className="h-10 px-4 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white text-xs font-bold cursor-pointer transition-colors"
                           >
-                            Ver Kintsugi Imperial
+                            Ver Banners ({bannerBundles.length})
                           </button>
                           <button
                             type="button"
@@ -1360,6 +1411,24 @@ export const ShopView: React.FC<ShopViewProps> = ({
                           >
                             Explorar Marcos ({architecturalFrames.length})
                           </button>
+                        </div>
+                      </div>
+                      <div className="hidden sm:grid grid-cols-2 gap-2.5 shrink-0 w-48 relative z-10">
+                        <div className="h-20 rounded-2xl border border-white/12 bg-gradient-to-br from-[#312e81] to-[#111827] p-3 flex flex-col justify-end">
+                          <span className="h-1.5 w-10 rounded-full bg-white/80" />
+                          <span className="h-1 w-14 rounded-full bg-white/35 mt-1" />
+                        </div>
+                        <div className="h-20 rounded-2xl border border-white/12 bg-gradient-to-br from-[#062c22] to-[#050e0b] p-3 flex flex-col justify-end">
+                          <span className="h-1.5 w-10 rounded-full bg-emerald-300/80" />
+                          <span className="h-1 w-12 rounded-full bg-white/30 mt-1" />
+                        </div>
+                        <div className="h-20 rounded-2xl border border-white/12 bg-gradient-to-br from-[#280b12] to-[#090608] p-3 flex flex-col justify-end">
+                          <span className="h-1.5 w-10 rounded-full bg-rose-300/80" />
+                          <span className="h-1 w-14 rounded-full bg-white/30 mt-1" />
+                        </div>
+                        <div className="h-20 rounded-2xl border border-white/12 bg-gradient-to-br from-[#27272a] to-[#09090b] p-3 flex flex-col justify-end">
+                          <span className="h-1.5 w-10 rounded-full bg-zinc-200/80" />
+                          <span className="h-1 w-12 rounded-full bg-white/30 mt-1" />
                         </div>
                       </div>
                     </div>
@@ -1411,7 +1480,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                         title="KINTSUGI IMPERIAL"
                         subtitle="Laca negra y oro de 24k"
                         metaText="Serie 01"
-                        imageUrl={GENERATED_ASSETS.shopKintsugiGold}
+                        imageUrl={STUDIO_BANNERS.kintsugi}
                         titleClass="font-display font-bold text-xl tracking-[0.06em] text-amber-200"
                         gradientClass="from-[#1e1506]/95 via-[#120e08]/65 to-transparent"
                         onClick={() => openCollectionPage('kintsugi')}
@@ -1420,7 +1489,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                         title="ECLIPSE ASTRAL"
                         subtitle="Astrolabios en plata e índigo"
                         metaText="Serie 02"
-                        imageUrl={GENERATED_ASSETS.shopEclipseIndigo}
+                        imageUrl={STUDIO_BANNERS.eclipse}
                         titleClass="font-display font-bold text-xl tracking-[0.06em] text-indigo-100"
                         gradientClass="from-[#0e122b]/95 via-[#0a0c18]/65 to-transparent"
                         onClick={() => openCollectionPage('eclipse')}
@@ -1429,7 +1498,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                         title="SAKURA SUMI-E"
                         subtitle="Tinta japonesa y papel washi"
                         metaText="Serie 03"
-                        imageUrl={GENERATED_ASSETS.shopSakuraSumi}
+                        imageUrl={STUDIO_BANNERS.sakura}
                         titleClass="font-display font-bold text-xl tracking-[0.06em] text-pink-100"
                         gradientClass="from-[#24101a]/95 via-[#130c12]/65 to-transparent"
                         onClick={() => openCollectionPage('sakura')}
@@ -1438,7 +1507,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                         title="CHRONOS TITANIO"
                         subtitle="Cristal prismático y acero frío"
                         metaText="Serie 04"
-                        imageUrl={GENERATED_ASSETS.shopChronosPrism}
+                        imageUrl={STUDIO_BANNERS.chronos}
                         titleClass="font-display font-bold text-xl tracking-[0.06em] text-sky-100"
                         gradientClass="from-[#081a28]/95 via-[#0a121b]/65 to-transparent"
                         onClick={() => openCollectionPage('chronos')}
@@ -1448,7 +1517,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                       title="CARMESÍ DAMASCO"
                       subtitle="Acero damasco forjado y seda escarlata"
                       metaText="Serie 05"
-                      imageUrl={GENERATED_ASSETS.shopCrimsonRonin}
+                      imageUrl={STUDIO_BANNERS.carmesi}
                       titleClass="font-display font-bold text-xl sm:text-2xl tracking-[0.06em] text-rose-100"
                       gradientClass="from-[#280910]/95 via-[#15080b]/65 to-transparent"
                       onClick={() => openCollectionPage('carmesi')}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'primordial-pwa-v5';
+const CACHE_NAME = 'primordial-pwa-v6';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -49,10 +49,10 @@ function isHtmlOrCodeRequest(request, url) {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+  if (request.method !== 'GET') return;
 
   // Network-First para documentos HTML y scripts JS/CSS para descargar nuevas versiones automáticamente
   if (isHtmlOrCodeRequest(request, url)) {

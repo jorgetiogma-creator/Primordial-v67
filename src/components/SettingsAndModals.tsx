@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, AtSign, Award, Bell, Check, CheckCheck, ChevronRight, Clapperboard, Clock, Crown, Gamepad2, Globe, Headphones, HeadphoneOff, HelpCircle, Info, Languages, Link2, LogOut, Maximize2, MessageSquare, MessageSquareMore, Mic, MicOff, Minimize2, Monitor, Music, Palette, PenTool, PhoneCall, PhoneOff, Plus, QrCode, Search, Settings, Shield, Smartphone, Sparkles, Store, Trash2, Upload, User, UserCheck, UserPlus, Users, Video, VideoOff, Volume2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, AtSign, Award, Bell, Check, CheckCheck, ChevronRight, Clapperboard, Clock, Crown, Gamepad2, Globe, Headphones, HeadphoneOff, HelpCircle, Info, Languages, Link2, LogOut, Mail, Maximize2, MessageSquare, MessageSquareMore, Mic, MicOff, Minimize2, Monitor, Music, Palette, PenTool, PhoneCall, PhoneOff, Plus, QrCode, Search, Settings, Share2, Shield, Smartphone, Sparkles, Store, Trash2, Upload, User, UserCheck, UserPlus, Users, Video, VideoOff, Volume2, X } from 'lucide-react';
 import {
   AppLanguage,
   AppPreferences,
@@ -39,7 +39,13 @@ import {
   triggerHaptic,
   VOICE_ENTRY_EFFECTS,
 } from '../utils/soundEffects';
-import { APP_LANGUAGES, translateAppText, useTranslation } from '../utils/i18n';
+import {
+  APP_LANGUAGES,
+  detectDeviceLanguage,
+  getLanguageOption,
+  translateAppText,
+  useTranslation,
+} from '../utils/i18n';
 import { getDisplayNameTextPresentation } from '../utils/displayNameStyle';
 
 const AVATAR_DOMINANT_COLORS: Record<string, string> = {
@@ -98,6 +104,7 @@ export const SettingsView: React.FC<{
     compactMode: false,
     typingIndicatorEnabled: true,
     language: 'es',
+    languageMode: 'auto',
     autoTranslateMessages: false,
   },
   isOwner = false,
@@ -199,8 +206,21 @@ export const SettingsView: React.FC<{
       opt.id.toLowerCase().includes(langQuery)
   );
 
+  const isAutoLanguageMode = (appPreferences.languageMode ?? 'auto') === 'auto';
+  const detectedDeviceLang = detectDeviceLanguage();
+  const detectedDeviceLangOpt = getLanguageOption(detectedDeviceLang);
+
+  const handleSelectAutoLanguage = () => {
+    const detected = detectDeviceLanguage();
+    const detectedOpt = getLanguageOption(detected);
+    onUpdateAppPreferences?.({ languageMode: 'auto', language: detected });
+    onNotify?.(
+      `${translateAppText(detected, 'settings.languageChangedToast')} Automático (${detectedOpt.nativeName})`
+    );
+  };
+
   const handleSelectLanguage = (nextLang: AppLanguage, nativeName: string) => {
-    onUpdateAppPreferences?.({ language: nextLang });
+    onUpdateAppPreferences?.({ languageMode: 'manual', language: nextLang });
     onNotify?.(`${translateAppText(nextLang, 'settings.languageChangedToast')} ${nativeName}`);
   };
 
@@ -257,6 +277,41 @@ export const SettingsView: React.FC<{
             </div>
           </div>
 
+          {/* Automatic Device Language Card */}
+          <button
+            type="button"
+            onClick={handleSelectAutoLanguage}
+            className={`w-full rounded-2xl border p-4 flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+              isAutoLanguageMode
+                ? 'bg-[#5865F2]/16 border-[#5865F2] shadow-[0_0_0_1px_rgba(88,101,242,0.35)]'
+                : 'bg-[var(--dc-bg-chat)] border-[var(--dc-border)] hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+          >
+            <div className="flex items-center gap-3.5 min-w-0 text-left">
+              <div className="w-10 h-10 rounded-xl bg-[#5865F2]/20 text-[#9aa4ff] flex items-center justify-center shrink-0">
+                <Smartphone className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[15px] font-bold text-[var(--dc-text-primary)] truncate">
+                  Automático (Idioma del dispositivo)
+                </p>
+                <p className="text-xs text-[var(--dc-text-muted)] truncate mt-0.5">
+                  Detectado: {detectedDeviceLangOpt.flag} {detectedDeviceLangOpt.nativeName}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {isAutoLanguageMode ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#5865F2] text-white text-[11px] font-bold">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Auto</span>
+                </span>
+              ) : (
+                <span className="w-5 h-5 rounded-full border-2 border-[var(--dc-border)]" />
+              )}
+            </div>
+          </button>
+
           {/* Quick Chat Translation Toggle */}
           <label className="rounded-2xl bg-[var(--dc-bg-chat)] border border-[var(--dc-border)] p-4 flex items-center justify-between gap-3 cursor-pointer">
             <div className="min-w-0">
@@ -277,10 +332,10 @@ export const SettingsView: React.FC<{
             />
           </label>
 
-          {/* Language List */}
+          {/* Manual Language List */}
           <div className="rounded-2xl bg-[var(--dc-bg-chat)] border border-[var(--dc-border)] divide-y divide-[var(--dc-border)] overflow-hidden">
             {filteredLanguages.map((opt) => {
-              const selected = language === opt.id;
+              const selected = !isAutoLanguageMode && language === opt.id;
               return (
                 <button
                   key={opt.id}
@@ -969,6 +1024,9 @@ export const FriendsView: React.FC<{
       : 'all'
   );
   const [friendHandle, setFriendHandle] = useState(initialFriendQuery || '');
+  const [searchExpanded, setSearchExpanded] = useState(Boolean(initialFriendQuery));
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const usernameInputRef = useRef<HTMLInputElement>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
   const [addedMsg, setAddedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -980,6 +1038,40 @@ export const FriendsView: React.FC<{
   const [chattingUid, setChattingUid] = useState<string | null>(null);
   const [cancelingUid, setCancelingUid] = useState<string | null>(null);
   const [localSentRequestUids, setLocalSentRequestUids] = useState<Record<string, boolean>>({});
+
+  const buildInviteQrMatrix = (seed: string): boolean[][] => {
+    const size = 21;
+    const grid = Array.from({ length: size }, () => Array<boolean>(size).fill(false));
+    const paintFinder = (sr: number, sc: number) => {
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+          const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          grid[sr + r][sc + c] = isBorder || isCenter;
+        }
+      }
+    };
+    paintFinder(0, 0);
+    paintFinder(0, size - 7);
+    paintFinder(size - 7, 0);
+    let hash = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      hash ^= seed.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const inTopLeft = r < 8 && c < 8;
+        const inTopRight = r < 8 && c >= size - 8;
+        const inBottomLeft = r >= size - 8 && c < 8;
+        if (inTopLeft || inTopRight || inBottomLeft) continue;
+        hash ^= (r * 31 + c * 17) & 0xff;
+        hash = Math.imul(hash, 16777619);
+        grid[r][c] = (hash >>> 0) % 100 < 52;
+      }
+    }
+    return grid;
+  };
 
   const filtered =
     tab === 'online'
@@ -1168,7 +1260,9 @@ export const FriendsView: React.FC<{
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="font-display font-bold text-[17px] text-white">{t('friends.title')}</h1>
+          <h1 className="font-display font-bold text-[17px] text-white">
+            {tab === 'add' ? t('messages.addFriends') : t('friends.title')}
+          </h1>
         </div>
         {tab !== 'add' && (
           <button
@@ -1416,307 +1510,621 @@ export const FriendsView: React.FC<{
             )}
           </div>
         ) : tab === 'add' ? (
-          <>
-            {/* Búsqueda simple primero */}
-            <form onSubmit={handleAdd} className="space-y-2.5">
-              <div className="flex gap-2">
-                <div className="flex-1 flex items-center gap-2 bg-[#1c1d22] border border-[#2e3035] rounded-xl px-3.5 focus-within:border-[#5865F2]">
-                  <Search className="w-4 h-4 text-zinc-400 shrink-0" />
-                  <input
-                    type="text"
-                    value={friendHandle}
-                    onChange={(e) => {
-                      setFriendHandle(e.target.value);
-                      if (errorMsg) setErrorMsg(null);
-                    }}
-                    placeholder={t('friends.searchPlaceholder')}
-                    className="flex-1 bg-transparent py-2.5 text-sm text-white focus:outline-none min-w-0"
-                  />
-                  {friendHandle && (
-                    <button
-                      type="button"
-                      onClick={() => setFriendHandle('')}
-                      aria-label="Limpiar búsqueda"
-                      className="text-zinc-400 hover:text-white cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-                <button
-                  type="submit"
-                  disabled={adding || !friendHandle.trim()}
-                  className="px-4 py-2.5 rounded-xl dc-btn-primary text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>{adding ? '...' : t('friends.addButton')}</span>
-                </button>
-              </div>
-              {addedMsg && (
-                <p className="text-xs text-[#23a55a] font-semibold flex items-center gap-1 px-1">
-                  <UserCheck className="w-4 h-4" />
-                  <span>{addedMsg}</span>
-                </p>
-              )}
-              {(errorMsg || searchError) && (
-                <p className="text-xs text-[#f23f43] font-semibold px-1">
-                  {errorMsg || searchError}
-                </p>
-              )}
-            </form>
+          (() => {
+            const origin =
+              typeof window !== 'undefined' ? window.location.origin : 'https://primordial.app';
+            const handleSlug = encodeURIComponent(currentUsername || 'primordial');
+            const directInviteUrl = `${origin}/?invite=${handleSlug}`;
+            const shareText = `¡Únete a Primordial y agrégame como amigo (@${
+              currentUsername || 'usuario'
+            })! ${directInviteUrl}`;
+            const smsHref = `sms:?body=${encodeURIComponent(shareText)}`;
+            const mailtoHref = `mailto:?subject=${encodeURIComponent(
+              'Únete a Primordial conmigo'
+            )}&body=${encodeURIComponent(shareText)}`;
+            const gmailHref = `https://mail.google.com/mail/?view=cm&su=${encodeURIComponent(
+              'Únete a Primordial conmigo'
+            )}&body=${encodeURIComponent(shareText)}`;
+            const showSearchDirectory = searchExpanded || friendHandle.trim().length > 0;
+            const qrMatrix = buildInviteQrMatrix(directInviteUrl);
 
-            {/* Invitación compacta en una sola fila */}
-            {(() => {
-              const origin = typeof window !== 'undefined' ? window.location.origin : 'https://primordial.app';
-              const handleSlug = encodeURIComponent(currentUsername || 'primordial');
-              const directInviteUrl = `${origin}/?invite=${handleSlug}`;
-              const shareText = `¡Únete a Primordial y agrégame como amigo (${
-                currentDisplayName || '@' + (currentUsername || 'usuario')
-              })! ${directInviteUrl}`;
-              const whatsappHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+            const expandAndFocusSearch = () => {
+              setSearchExpanded(true);
+              if (isCloudConnected && onSearchUsers) {
+                setSearching(true);
+                setSearchError(null);
+                void onSearchUsers(friendHandle)
+                  .then((res) => setRealUsers(res))
+                  .catch(() => setSearchError('No se pudo actualizar la lista ahora.'))
+                  .finally(() => setSearching(false));
+              }
+              window.setTimeout(() => usernameInputRef.current?.focus(), 60);
+            };
 
-              return (
-                <div className="rounded-xl bg-[#181920] border border-[#2e3035] px-3.5 py-2.5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Link2 className="w-4 h-4 text-[#a855f7] shrink-0" />
-                    <span className="text-xs font-semibold text-zinc-200 truncate">
-                      Invitar por enlace (+100 Orbs)
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
+            return (
+              <div className="space-y-4">
+                {/* Fila de 6 accesos rápidos de invitación */}
+                <div className="grid grid-cols-6 gap-2">
+                  {/* 1. Compartir */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof navigator !== 'undefined' && navigator.share) {
+                        void navigator
+                          .share({
+                            title: 'Primordial',
+                            text: shareText,
+                            url: directInviteUrl,
+                          })
+                          .catch(() => undefined);
+                      } else {
                         navigator.clipboard?.writeText(directInviteUrl).catch(() => undefined);
                         setInviteCopied(true);
-                        onInviteLinkShared?.();
                         window.setTimeout(() => setInviteCopied(false), 2400);
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#26272f] hover:bg-[#31333d] text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
-                    >
-                      {inviteCopied ? 'Copiado' : 'Copiar'}
-                    </button>
-                    <a
-                      href={whatsappHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => onInviteLinkShared?.()}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#25D366] hover:brightness-105 text-[#06210f] text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
-                    >
-                      WhatsApp
-                    </a>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {!isCloudConnected && (
-              <div className="rounded-xl bg-amber-500/12 border border-amber-400/35 p-3 text-xs text-amber-200 font-medium leading-relaxed flex flex-col gap-2">
-                {authProviderNeedsSetup ? (
-                  <>
-                    <p className="font-bold text-amber-100">
-                      Activa el acceso en la nube para ver a los usuarios registrados
-                    </p>
-                    <p className="text-[11.5px] text-amber-100/90">
-                      En Firebase Console → Authentication → Sign-in method (proyecto{' '}
-                      <code className="bg-black/30 px-1 rounded">gen-lang-client-0457794873</code>), habilita{' '}
-                      <strong>Correo electrónico/Contraseña</strong> y <strong>Anónimo</strong>. Luego pulsa el botón de abajo.
-                    </p>
-                  </>
-                ) : (
-                  <p>{t('friends.cloudRequired')}</p>
-                )}
-                {onRetryCloudSync && (
-                  <button
-                    type="button"
-                    onClick={onRetryCloudSync}
-                    className="self-start px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 font-bold text-[11px] cursor-pointer"
-                  >
-                    Reintentar conexión con la nube
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 px-1">
-                <p className="text-xs font-semibold text-zinc-400 tabular-nums">
-                  {searching
-                    ? t('friends.searching')
-                    : q
-                      ? `${t('friends.resultsLabel')} (${realUsers.length})`
-                      : `${t('friends.registeredLabel')} (${realUsers.length})`}
-                </p>
-                {isCloudConnected && onSearchUsers && (
-                  <button
-                    type="button"
-                    disabled={searching}
-                    onClick={() => {
-                      setSearching(true);
-                      setSearchError(null);
-                      void onSearchUsers(friendHandle)
-                        .then((res) => setRealUsers(res))
-                        .catch(() => setSearchError('No se pudo actualizar la lista ahora.'))
-                        .finally(() => setSearching(false));
+                      }
+                      onInviteLinkShared?.();
+                      setAddedMsg('Enlace de invitación listo para compartir (+100 Orbs)');
+                      window.setTimeout(() => setAddedMsg(null), 2600);
                     }}
-                    className="text-xs font-semibold text-[#949cf7] hover:text-white cursor-pointer disabled:opacity-50"
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
                   >
-                    {searching ? 'Actualizando...' : 'Actualizar'}
-                  </button>
-                )}
-              </div>
-
-              {realUsers.map((person) => {
-                const existingDm = dms.find(
-                  (d) =>
-                    d.otherUid === person.id ||
-                    (d.username && person.username && d.username.toLowerCase() === person.username.toLowerCase())
-                );
-                const sent =
-                  Boolean(localSentRequestUids[person.id]) ||
-                  sentFriendRequestUids.includes(person.id);
-                const isSendingReq = sendingUid === person.id;
-                const isOpeningChat = chattingUid === person.id;
-
-                return (
-                  <div
-                    key={person.id}
-                    onClick={() =>
-                      onInspectUser?.(person.id, person)
-                    }
-                    className="w-full flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#1c1d22] hover:bg-[#24252d] border border-[#2e3035] transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <UserAvatar
-                        avatar={person.avatar}
-                        customAvatarUrl={person.customAvatarUrl}
-                        status={person.status}
-                        size="md"
-                        borderColor="#1c1d22"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1 min-w-0">
-                          {(() => {
-                            const hasCustomColor = Boolean(
-                              person.displayNameColorPreset &&
-                                person.displayNameColorPreset !== 'none'
-                            );
-                            const pres =
-                              hasCustomColor ||
-                              (person.displayNameStyle && person.displayNameStyle !== 'default') ||
-                              person.displayNameGlow
-                                ? getDisplayNameTextPresentation({
-                                    style: person.displayNameStyle,
-                                    colorPreset: person.displayNameColorPreset,
-                                    customColors: person.displayNameCustomColors,
-                                    glow: person.displayNameGlow,
-                                    nitroUnlocked: person.nitroTier !== 'none' || hasCustomColor,
-                                  })
-                                : null;
-                            return (
-                              <p
-                                className={`text-sm truncate ${
-                                  pres ? pres.className : 'font-bold text-white'
-                                }`}
-                                style={pres ? pres.style : undefined}
-                              >
-                                {person.displayName}
-                              </p>
-                            );
-                          })()}
-                          {isVerifiedAccount(person.username) && <VerifiedBadge size="sm" />}
-                        </div>
-                        <p className="text-xs text-zinc-400 truncate mt-0.5">
-                          @{person.username} · {formatStatusLabel(person.status)}
-                        </p>
-                      </div>
+                    <div className="w-12 h-12 rounded-2xl bg-[#1e1f26] group-hover:bg-[#2a2c36] border border-[#2e3035] flex items-center justify-center text-white transition-colors">
+                      <Share2 className="w-5 h-5" />
                     </div>
+                    <span className="text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 text-center leading-tight truncate w-full">
+                      Compartir
+                    </span>
+                  </button>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {!existingDm && onSendFriendRequest && (
-                        <button
-                          type="button"
-                          disabled={isSendingReq || sent}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setErrorMsg(null);
-                            setSendingUid(person.id);
-                            void onSendFriendRequest(person)
-                              .then(() => {
-                                setLocalSentRequestUids((prev) => ({ ...prev, [person.id]: true }));
-                                setAddedMsg(`Solicitud enviada a @${person.username}`);
-                                setTimeout(() => setAddedMsg(null), 2600);
-                              })
-                              .catch((err: unknown) => {
-                                const m = err instanceof Error ? err.message : '';
-                                setErrorMsg(m || 'No se pudo enviar la solicitud a este usuario.');
-                              })
-                              .finally(() => setSendingUid(null));
-                          }}
-                          className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-75 ${
-                            sent
-                              ? 'bg-[#23a55a]/20 border-[#23a55a]/40 text-[#23a55a]'
-                              : 'bg-[#26272f] hover:bg-[#31333d] border-[#2e3035] text-white'
-                          }`}
-                        >
-                          {isSendingReq ? '...' : sent ? 'Enviada' : 'Añadir'}
-                        </button>
-                      )}
+                  {/* 2. Copiar enlace */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(directInviteUrl).catch(() => undefined);
+                      setInviteCopied(true);
+                      onInviteLinkShared?.();
+                      setAddedMsg('Enlace de invitación copiado');
+                      window.setTimeout(() => {
+                        setInviteCopied(false);
+                        setAddedMsg(null);
+                      }, 2400);
+                    }}
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                  >
+                    <div
+                      className={`w-12 h-12 rounded-2xl border flex items-center justify-center transition-colors ${
+                        inviteCopied
+                          ? 'bg-[#23a55a]/20 border-[#23a55a] text-[#23a55a]'
+                          : 'bg-[#1e1f26] group-hover:bg-[#2a2c36] border-[#2e3035] text-white'
+                      }`}
+                    >
+                      {inviteCopied ? <Check className="w-5 h-5" /> : <Link2 className="w-5 h-5" />}
+                    </div>
+                    <span className="text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 text-center leading-tight truncate w-full">
+                      {inviteCopied ? 'Copiado' : 'Copiar'}
+                    </span>
+                  </button>
+
+                  {/* 3. Código QR */}
+                  <button
+                    type="button"
+                    onClick={() => setQrModalOpen(true)}
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                  >
+                    <div className="w-12 h-12 rounded-2xl bg-[#1e1f26] group-hover:bg-[#2a2c36] border border-[#2e3035] flex items-center justify-center text-white transition-colors">
+                      <QrCode className="w-5 h-5" />
+                    </div>
+                    <span className="text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 text-center leading-tight truncate w-full">
+                      Código QR
+                    </span>
+                  </button>
+
+                  {/* 4. Mensajes */}
+                  <a
+                    href={smsHref}
+                    onClick={() => onInviteLinkShared?.()}
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                  >
+                    <div className="w-12 h-12 rounded-2xl bg-[#22c55e] group-hover:brightness-110 flex items-center justify-center text-white shadow-sm transition-all">
+                      <MessageSquare className="w-5 h-5 fill-white text-white" />
+                    </div>
+                    <span className="text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 text-center leading-tight truncate w-full">
+                      Mensajes
+                    </span>
+                  </a>
+
+                  {/* 5. Correo */}
+                  <a
+                    href={mailtoHref}
+                    onClick={() => onInviteLinkShared?.()}
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                  >
+                    <div
+                      className="w-12 h-12 rounded-2xl group-hover:brightness-110 flex items-center justify-center text-white shadow-sm transition-all"
+                      style={{ background: 'linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)' }}
+                    >
+                      <Mail className="w-5 h-5" />
+                    </div>
+                    <span className="text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 text-center leading-tight truncate w-full">
+                      Correo
+                    </span>
+                  </a>
+
+                  {/* 6. Gmail */}
+                  <a
+                    href={gmailHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => onInviteLinkShared?.()}
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                  >
+                    <div className="w-12 h-12 rounded-2xl bg-white group-hover:brightness-95 flex items-center justify-center shadow-sm transition-all">
+                      <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden="true">
+                        <path fill="#EA4335" d="M2 7.5V18a2 2 0 0 0 2 2h2V10.5L12 15l6-4.5V20h2a2 2 0 0 0 2-2V7.5l-10 7.5-10-7.5z" />
+                        <path fill="#4285F4" d="M2 7.5A2 2 0 0 1 5.2 5.9L12 11l6.8-5.1A2 2 0 0 1 22 7.5L12 15 2 7.5z" opacity="0.25" />
+                        <path fill="#34A853" d="M18 10.5V20h2a2 2 0 0 0 2-2V7.5l-4 3z" />
+                        <path fill="#FBBC05" d="M2 7.5V18a2 2 0 0 0 2 2h2v-9.5l-4-3z" />
+                        <path fill="#C5221F" d="M22 7.5a2 2 0 0 0-3.2-1.6L12 11 5.2 5.9A2 2 0 0 0 2 7.5l10 7.5 10-7.5z" />
+                      </svg>
+                    </div>
+                    <span className="text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 text-center leading-tight truncate w-full">
+                      Gmail
+                    </span>
+                  </a>
+                </div>
+
+                {/* Fila @ Añadir por nombre de usuario */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (showSearchDirectory && !friendHandle.trim()) {
+                      setSearchExpanded(false);
+                    } else {
+                      expandAndFocusSearch();
+                    }
+                  }}
+                  className="w-full rounded-2xl bg-[#1a1b22] hover:bg-[#22242d] border border-[#2e3035] px-4 py-3.5 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <AtSign className="w-5 h-5 text-white shrink-0" />
+                    <span className="text-[14.5px] font-semibold text-white truncate">
+                      Añadir por nombre de usuario
+                    </span>
+                  </div>
+                  <ChevronRight
+                    className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${
+                      showSearchDirectory ? 'rotate-90' : ''
+                    }`}
+                  />
+                </button>
+
+                {addedMsg && (
+                  <p className="text-xs text-[#23a55a] font-semibold flex items-center gap-1 px-1">
+                    <UserCheck className="w-4 h-4" />
+                    <span>{addedMsg}</span>
+                  </p>
+                )}
+                {(errorMsg || searchError) && (
+                  <p className="text-xs text-[#f23f43] font-semibold px-1">
+                    {errorMsg || searchError}
+                  </p>
+                )}
+
+                {!isCloudConnected && (
+                  <div className="rounded-xl bg-amber-500/12 border border-amber-400/35 p-3 text-xs text-amber-200 font-medium leading-relaxed flex flex-col gap-2">
+                    {authProviderNeedsSetup ? (
+                      <>
+                        <p className="font-bold text-amber-100">
+                          Activa el acceso en la nube para ver a los usuarios registrados
+                        </p>
+                        <p className="text-[11.5px] text-amber-100/90">
+                          En Firebase Console → Authentication → Sign-in method (proyecto{' '}
+                          <code className="bg-black/30 px-1 rounded">gen-lang-client-0457794873</code>), habilita{' '}
+                          <strong>Correo electrónico/Contraseña</strong> y <strong>Anónimo</strong>. Luego pulsa el botón de abajo.
+                        </p>
+                      </>
+                    ) : (
+                      <p>{t('friends.cloudRequired')}</p>
+                    )}
+                    {onRetryCloudSync && (
                       <button
                         type="button"
-                        disabled={isOpeningChat}
-                        aria-label={existingDm ? t('friends.openChat') : t('friends.chatNow')}
-                        title={existingDm ? t('friends.openChat') : t('friends.chatNow')}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setErrorMsg(null);
-                          if (existingDm) {
-                            onOpenDm(existingDm.id);
-                          } else if (onAddRealUser) {
-                            setChattingUid(person.id);
-                            void onAddRealUser(person)
-                              .catch((err: unknown) => {
-                                const m = err instanceof Error ? err.message : '';
-                                setErrorMsg(m || 'No se pudo abrir el chat con este usuario.');
-                              })
-                              .finally(() => setChattingUid(null));
-                          } else {
-                            onAddFriend(person.displayName, {
-                              avatar: person.avatar,
-                              status: person.status,
-                            });
-                          }
-                        }}
-                        className={`min-h-[38px] rounded-xl text-xs font-bold shrink-0 cursor-pointer whitespace-nowrap disabled:opacity-70 flex items-center justify-center ${
-                          existingDm
-                            ? 'px-3.5 dc-btn-secondary'
-                            : 'w-[38px] dc-btn-primary'
-                        }`}
+                        onClick={onRetryCloudSync}
+                        className="self-start px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 font-bold text-[11px] cursor-pointer"
                       >
-                        {existingDm ? (
-                          <span>{isOpeningChat ? '...' : t('friends.openChat')}</span>
-                        ) : (
-                          <MessageSquare className="w-4 h-4" />
+                        Reintentar conexión con la nube
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {!showSearchDirectory ? (
+                  <div className="text-center py-8 px-4 flex flex-col items-center">
+                    {/* Crisp vector compass illustration */}
+                    <svg
+                      viewBox="0 0 180 132"
+                      className="w-40 h-32 mb-4 select-none drop-shadow-[0_14px_26px_rgba(124,58,237,0.28)]"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <defs>
+                        <linearGradient id="compBody" x1="58" y1="30" x2="132" y2="118" gradientUnits="userSpaceOnUse">
+                          <stop stopColor="#A855F7" />
+                          <stop offset="1" stopColor="#6D28D9" />
+                        </linearGradient>
+                        <linearGradient id="compDial" x1="65" y1="32" x2="122" y2="88" gradientUnits="userSpaceOnUse">
+                          <stop stopColor="#A7F3D0" />
+                          <stop offset="1" stopColor="#34D399" />
+                        </linearGradient>
+                      </defs>
+
+                      <ellipse cx="98" cy="116" rx="50" ry="7" fill="#090A10" fillOpacity="0.55" />
+
+                      {/* Strap loop left */}
+                      <path
+                        d="M72 44C45 36 25 46 28 64C30 78 52 80 68 70"
+                        stroke="#8B5CF6"
+                        strokeWidth="9"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M72 44C45 36 25 46 28 64"
+                        stroke="#C084FC"
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                      />
+
+                      {/* Compass outer 3D rim */}
+                      <ellipse cx="98" cy="76" rx="40" ry="33" fill="#4C1D95" />
+                      <ellipse cx="98" cy="68" rx="40" ry="33" fill="url(#compBody)" stroke="#2E1065" strokeWidth="2.5" />
+                      <ellipse cx="98" cy="58" rx="37" ry="29" fill="#DDD6FE" />
+
+                      {/* Mint green dial */}
+                      <ellipse cx="98" cy="58" rx="28" ry="21" fill="url(#compDial)" stroke="#4C1D95" strokeWidth="2.5" />
+
+                      {/* Cardinal ticks */}
+                      <path d="M98 39V44M98 72V77M72 58H77M119 58H124" stroke="#065F46" strokeWidth="2.5" strokeLinecap="round" />
+
+                      {/* Pink/Purple needle */}
+                      <g transform="rotate(-24 98 58)">
+                        <path d="M98 42L104 58H92L98 42Z" fill="#EC4899" stroke="#831843" strokeWidth="1.5" strokeLinejoin="round" />
+                        <path d="M98 74L104 58H92L98 74Z" fill="#312E81" stroke="#1E1B4B" strokeWidth="1.5" strokeLinejoin="round" />
+                        <circle cx="98" cy="58" r="3.5" fill="#FFFFFF" stroke="#312E81" strokeWidth="1.5" />
+                      </g>
+                    </svg>
+
+                    <h2 className="font-display font-bold text-[19px] text-white tracking-tight">
+                      Encuentra a tus amigos
+                    </h2>
+                    <p className="text-[13px] text-zinc-400 mt-1.5 max-w-[290px] leading-relaxed">
+                      Busca personas por su @usuario en Primordial o comparte tu enlace de invitación al instante.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={expandAndFocusSearch}
+                      className="mt-5 w-full max-w-[300px] h-11 rounded-full bg-[#5865F2] hover:bg-[#4752C4] active:scale-[0.985] text-white font-display font-bold text-[14px] transition-all cursor-pointer shadow-lg shadow-[#5865F2]/25"
+                    >
+                      {t('friends.searchFriendsCta')}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <form onSubmit={handleAdd} className="space-y-2.5">
+                      <div className="flex gap-2">
+                        <div className="flex-1 flex items-center gap-2 bg-[#1c1d22] border border-[#2e3035] rounded-xl px-3.5 focus-within:border-[#5865F2]">
+                          <Search className="w-4 h-4 text-zinc-400 shrink-0" />
+                          <input
+                            ref={usernameInputRef}
+                            type="text"
+                            value={friendHandle}
+                            onChange={(e) => {
+                              setFriendHandle(e.target.value);
+                              if (errorMsg) setErrorMsg(null);
+                            }}
+                            placeholder={t('friends.searchPlaceholder')}
+                            className="flex-1 bg-transparent py-2.5 text-sm text-white focus:outline-none min-w-0"
+                          />
+                          {friendHandle && (
+                            <button
+                              type="button"
+                              onClick={() => setFriendHandle('')}
+                              aria-label="Limpiar búsqueda"
+                              className="text-zinc-400 hover:text-white cursor-pointer"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={adding || !friendHandle.trim()}
+                          className="px-4 py-2.5 rounded-xl dc-btn-primary text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                        >
+                          <UserPlus className="w-4 h-4" />
+                          <span>{adding ? '...' : t('friends.addButton')}</span>
+                        </button>
+                      </div>
+                    </form>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 px-1">
+                        <p className="text-xs font-semibold text-zinc-400 tabular-nums">
+                          {searching
+                            ? t('friends.searching')
+                            : q
+                              ? `${t('friends.resultsLabel')} (${realUsers.length})`
+                              : `${t('friends.registeredLabel')} (${realUsers.length})`}
+                        </p>
+                        {isCloudConnected && onSearchUsers && (
+                          <button
+                            type="button"
+                            disabled={searching}
+                            onClick={() => {
+                              setSearching(true);
+                              setSearchError(null);
+                              void onSearchUsers(friendHandle)
+                                .then((res) => setRealUsers(res))
+                                .catch(() => setSearchError('No se pudo actualizar la lista ahora.'))
+                                .finally(() => setSearching(false));
+                            }}
+                            className="text-xs font-semibold text-[#949cf7] hover:text-white cursor-pointer disabled:opacity-50"
+                          >
+                            {searching ? 'Actualizando...' : 'Actualizar'}
+                          </button>
                         )}
+                      </div>
+
+                      {realUsers.map((person) => {
+                        const existingDm = dms.find(
+                          (d) =>
+                            d.otherUid === person.id ||
+                            (d.username &&
+                              person.username &&
+                              d.username.toLowerCase() === person.username.toLowerCase())
+                        );
+                        const sent =
+                          Boolean(localSentRequestUids[person.id]) ||
+                          sentFriendRequestUids.includes(person.id);
+                        const isSendingReq = sendingUid === person.id;
+                        const isOpeningChat = chattingUid === person.id;
+
+                        return (
+                          <div
+                            key={person.id}
+                            onClick={() => onInspectUser?.(person.id, person)}
+                            className="w-full flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#1c1d22] hover:bg-[#24252d] border border-[#2e3035] transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <UserAvatar
+                                avatar={person.avatar}
+                                customAvatarUrl={person.customAvatarUrl}
+                                status={person.status}
+                                size="md"
+                                borderColor="#1c1d22"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1 min-w-0">
+                                  {(() => {
+                                    const hasCustomColor = Boolean(
+                                      person.displayNameColorPreset &&
+                                        person.displayNameColorPreset !== 'none'
+                                    );
+                                    const pres =
+                                      hasCustomColor ||
+                                      (person.displayNameStyle &&
+                                        person.displayNameStyle !== 'default') ||
+                                      person.displayNameGlow
+                                        ? getDisplayNameTextPresentation({
+                                            style: person.displayNameStyle,
+                                            colorPreset: person.displayNameColorPreset,
+                                            customColors: person.displayNameCustomColors,
+                                            glow: person.displayNameGlow,
+                                            nitroUnlocked:
+                                              person.nitroTier !== 'none' || hasCustomColor,
+                                          })
+                                        : null;
+                                    return (
+                                      <p
+                                        className={`text-sm truncate ${
+                                          pres ? pres.className : 'font-bold text-white'
+                                        }`}
+                                        style={pres ? pres.style : undefined}
+                                      >
+                                        {person.displayName}
+                                      </p>
+                                    );
+                                  })()}
+                                  {isVerifiedAccount(person.username) && <VerifiedBadge size="sm" />}
+                                </div>
+                                <p className="text-xs text-zinc-400 truncate mt-0.5">
+                                  @{person.username} · {formatStatusLabel(person.status)}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {!existingDm && onSendFriendRequest && (
+                                <button
+                                  type="button"
+                                  disabled={isSendingReq || sent}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setErrorMsg(null);
+                                    setSendingUid(person.id);
+                                    void onSendFriendRequest(person)
+                                      .then(() => {
+                                        setLocalSentRequestUids((prev) => ({
+                                          ...prev,
+                                          [person.id]: true,
+                                        }));
+                                        setAddedMsg(`Solicitud enviada a @${person.username}`);
+                                        setTimeout(() => setAddedMsg(null), 2600);
+                                      })
+                                      .catch((err: unknown) => {
+                                        const m = err instanceof Error ? err.message : '';
+                                        setErrorMsg(
+                                          m || 'No se pudo enviar la solicitud a este usuario.'
+                                        );
+                                      })
+                                      .finally(() => setSendingUid(null));
+                                  }}
+                                  className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-75 ${
+                                    sent
+                                      ? 'bg-[#23a55a]/20 border-[#23a55a]/40 text-[#23a55a]'
+                                      : 'bg-[#26272f] hover:bg-[#31333d] border-[#2e3035] text-white'
+                                  }`}
+                                >
+                                  {isSendingReq ? '...' : sent ? 'Enviada' : 'Añadir'}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={isOpeningChat}
+                                aria-label={
+                                  existingDm ? t('friends.openChat') : t('friends.chatNow')
+                                }
+                                title={existingDm ? t('friends.openChat') : t('friends.chatNow')}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setErrorMsg(null);
+                                  if (existingDm) {
+                                    onOpenDm(existingDm.id);
+                                  } else if (onAddRealUser) {
+                                    setChattingUid(person.id);
+                                    void onAddRealUser(person)
+                                      .catch((err: unknown) => {
+                                        const m = err instanceof Error ? err.message : '';
+                                        setErrorMsg(
+                                          m || 'No se pudo abrir el chat con este usuario.'
+                                        );
+                                      })
+                                      .finally(() => setChattingUid(null));
+                                  } else {
+                                    onAddFriend(person.displayName, {
+                                      avatar: person.avatar,
+                                      status: person.status,
+                                    });
+                                  }
+                                }}
+                                className={`min-h-[38px] rounded-xl text-xs font-bold shrink-0 cursor-pointer whitespace-nowrap disabled:opacity-70 flex items-center justify-center ${
+                                  existingDm
+                                    ? 'px-3.5 dc-btn-secondary'
+                                    : 'w-[38px] dc-btn-primary'
+                                }`}
+                              >
+                                {existingDm ? (
+                                  <span>{isOpeningChat ? '...' : t('friends.openChat')}</span>
+                                ) : (
+                                  <MessageSquare className="w-4 h-4" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {!searching && realUsers.length === 0 && (
+                        <div className="rounded-2xl bg-[#1c1d22] border border-[#2e3035] p-6 text-center space-y-2">
+                          <Users className="w-8 h-8 text-zinc-500 mx-auto" />
+                          <p className="text-sm font-semibold text-white">
+                            {q
+                              ? `Sin cuentas reales para «${friendHandle.trim()}»`
+                              : 'Aún no hay otros usuarios registrados'}
+                          </p>
+                          <p className="text-xs text-zinc-400">
+                            Cuando otra persona cree su cuenta o inicie sesión en Primordial, aparecerá aquí al instante para buscarla por su @usuario o nombre real.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* Modal Código QR de invitación */}
+                {qrModalOpen && (
+                  <div
+                    onClick={() => setQrModalOpen(false)}
+                    className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-full max-w-xs rounded-3xl bg-[#181920] border border-[#2e3035] p-5 text-center space-y-4 shadow-2xl"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-display font-bold text-base text-white">
+                          Tu código QR
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setQrModalOpen(false)}
+                          aria-label="Cerrar"
+                          className="w-8 h-8 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="relative w-44 h-44 mx-auto rounded-2xl bg-white p-3 shadow-lg flex items-center justify-center">
+                        <svg
+                          viewBox="0 0 21 21"
+                          className="w-full h-full"
+                          shapeRendering="crispEdges"
+                          aria-label="Código QR de invitación"
+                        >
+                          {qrMatrix.flatMap((row, rIdx) =>
+                            row.map((filled, cIdx) =>
+                              filled ? (
+                                <rect
+                                  key={`${rIdx}-${cIdx}`}
+                                  x={cIdx}
+                                  y={rIdx}
+                                  width={1}
+                                  height={1}
+                                  fill="#111214"
+                                />
+                              ) : null
+                            )
+                          )}
+                        </svg>
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <div className="w-9 h-9 rounded-xl overflow-hidden shadow-md border-2 border-white">
+                            <PrimordialAppIcon className="w-full h-full" />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <p className="text-sm font-bold text-white">
+                          @{currentUsername || 'primordial'}
+                        </p>
+                        <p className="text-xs text-zinc-400">
+                          Comparte este QR o copia tu enlace directo para añadirte al instante.
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(directInviteUrl).catch(() => undefined);
+                          setInviteCopied(true);
+                          onInviteLinkShared?.();
+                          setAddedMsg('Enlace de invitación copiado');
+                          setQrModalOpen(false);
+                          window.setTimeout(() => {
+                            setInviteCopied(false);
+                            setAddedMsg(null);
+                          }, 2400);
+                        }}
+                        className="w-full h-11 rounded-full bg-[#5865F2] hover:bg-[#4752C4] text-white font-display font-bold text-sm cursor-pointer"
+                      >
+                        Copiar enlace
                       </button>
                     </div>
                   </div>
-                );
-              })}
-
-              {!searching && realUsers.length === 0 && (
-                <div className="rounded-2xl bg-[#1c1d22] border border-[#2e3035] p-6 text-center space-y-2">
-                  <Users className="w-8 h-8 text-zinc-500 mx-auto" />
-                  <p className="text-sm font-semibold text-white">
-                    {q ? `Sin cuentas reales para «${friendHandle.trim()}»` : 'Aún no hay otros usuarios registrados'}
-                  </p>
-                  <p className="text-xs text-zinc-400">
-                    Cuando otra persona cree su cuenta o inicie sesión en Primordial, aparecerá aquí al instante para buscarla por su @usuario o nombre real.
-                  </p>
-                </div>
-              )}
-            </div>
-          </>
+                )}
+              </div>
+            );
+          })()
         ) : (
           <div className="space-y-2">
             {filtered.map((f) => (

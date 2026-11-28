@@ -58,6 +58,10 @@ const MAX_SAFE_ORBS = 999_999_999_999_999;
 
 const ALL_DECO_CHOICES: { id: DecorationId; label: string }[] = [
   { id: 'none', label: 'Ninguno' },
+  { id: 'halo-minimal', label: 'Halo Minimal Blanco' },
+  { id: 'anillo-platino', label: 'Anillo Platino' },
+  { id: 'corte-esmeralda', label: 'Corte Esmeralda' },
+  { id: 'orbita-blurple', label: 'Órbita Blurple' },
   { id: 'kintsugi-corona', label: 'Corona Kintsugi' },
   { id: 'kintsugi-sello', label: 'Sello Imperial' },
   { id: 'eclipse-corona', label: 'Halo Eclipse' },
@@ -77,6 +81,9 @@ const ALL_DECO_CHOICES: { id: DecorationId; label: string }[] = [
 
 const ALL_FRAME_CHOICES: { id: ProfileFrameId; label: string }[] = [
   { id: 'none', label: 'Ninguno' },
+  { id: 'platino-fino', label: 'Platino Fino' },
+  { id: 'zafiro-minimal', label: 'Zafiro Minimal' },
+  { id: 'bronce-cepillado', label: 'Bronce Cepillado' },
   { id: 'kintsugi-imperial', label: 'Marco Kintsugi Imperial' },
   { id: 'eclipse-astral', label: 'Marco Eclipse Astral' },
   { id: 'sakura-sumi', label: 'Marco Sakura Sumi-e' },
@@ -94,6 +101,9 @@ const ALL_FRAME_CHOICES: { id: ProfileFrameId; label: string }[] = [
 
 const ALL_EFFECT_CHOICES: { id: ProfileEffectId; label: string }[] = [
   { id: 'none', label: 'Ninguno' },
+  { id: 'lluvia-estelar', label: 'Lluvia Estelar Minimal' },
+  { id: 'pulso-blurple', label: 'Pulso Blurple Limpio' },
+  { id: 'destello-platino', label: 'Destello Platino' },
   { id: 'kintsugi-oro', label: 'Polvo de Oro Kintsugi' },
   { id: 'eclipse-corona', label: 'Corona de Eclipse' },
   { id: 'sakura-sumi', label: 'Pétalos Sakura Sumi' },
@@ -109,6 +119,10 @@ const ALL_EFFECT_CHOICES: { id: ProfileEffectId; label: string }[] = [
 
 const ALL_PLATE_CHOICES: { id: NameplateId; label: string }[] = [
   { id: 'none', label: 'Ninguno' },
+  { id: 'negro-puro', label: 'Negro Puro OLED' },
+  { id: 'zafiro-minimal', label: 'Zafiro Minimal' },
+  { id: 'esmeralda-mate', label: 'Esmeralda Mate' },
+  { id: 'plata-suiza', label: 'Plata Suiza' },
   { id: 'kintsugi-oro', label: 'Kintsugi Oro' },
   { id: 'kintsugi-basalto', label: 'Basalto Dorado' },
   { id: 'eclipse-plata', label: 'Eclipse Plata' },

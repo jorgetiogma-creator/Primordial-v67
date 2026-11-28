@@ -178,7 +178,14 @@ import {
   VoiceOverlay,
 } from './components/SettingsAndModals';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAPrompts';
-import { APP_LANGUAGES, I18nProvider, translateAppText, TranslationKey } from './utils/i18n';
+import {
+  APP_LANGUAGES,
+  detectDeviceLanguage,
+  getLanguageOption,
+  I18nProvider,
+  translateAppText,
+  TranslationKey,
+} from './utils/i18n';
 
 const STORAGE_KEY = 'discord_full_app_state_v2';
 const ACCOUNTS_KEY = 'discord_accounts_v1';
@@ -578,11 +585,11 @@ export default function App() {
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw).wishlistIds || ['bundle-miyabi'];
+      if (raw) return JSON.parse(raw).wishlistIds || ['bundle-kintsugi-atelier'];
     } catch {
       /* ignore */
     }
-    return ['bundle-miyabi'];
+    return ['bundle-kintsugi-atelier'];
   });
 
   const [ownedBundleIds, setOwnedBundleIds] = useState<string[]>(() => {
@@ -700,12 +707,14 @@ export default function App() {
       const raw = localStorage.getItem(APP_PREFS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
+        const mode: 'auto' | 'manual' = parsed.languageMode === 'manual' ? 'manual' : 'auto';
         return {
           soundsEnabled: parsed.soundsEnabled ?? true,
           chatFontSize: parsed.chatFontSize || 'standard',
           compactMode: Boolean(parsed.compactMode),
           typingIndicatorEnabled: parsed.typingIndicatorEnabled ?? true,
-          language: parsed.language || 'es',
+          languageMode: mode,
+          language: mode === 'manual' && parsed.language ? parsed.language : detectDeviceLanguage(),
           autoTranslateMessages: Boolean(parsed.autoTranslateMessages),
         };
       }
@@ -717,7 +726,8 @@ export default function App() {
       chatFontSize: 'standard',
       compactMode: false,
       typingIndicatorEnabled: true,
-      language: 'es',
+      languageMode: 'auto',
+      language: detectDeviceLanguage(),
       autoTranslateMessages: false,
     };
   });
@@ -1527,6 +1537,21 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = appPreferences.language || 'es';
   }, [appPreferences.language]);
+
+  useEffect(() => {
+    if ((appPreferences.languageMode ?? 'auto') !== 'auto') return;
+    const syncDeviceLang = () => {
+      const detected = detectDeviceLanguage();
+      setAppPreferences((prev) =>
+        (prev.languageMode ?? 'auto') === 'auto' && prev.language !== detected
+          ? { ...prev, language: detected }
+          : prev
+      );
+    };
+    syncDeviceLang();
+    window.addEventListener('languagechange', syncDeviceLang);
+    return () => window.removeEventListener('languagechange', syncDeviceLang);
+  }, [appPreferences.languageMode]);
 
   const tApp = useCallback(
     (key: TranslationKey) => translateAppText(appPreferences.language || 'es', key),
@@ -6974,7 +6999,7 @@ export default function App() {
                     Selecciona tu idioma
                   </h2>
                   <p className="text-xs text-zinc-400 mt-0.5">
-                    Elige el idioma que deseas usar en Primordial (puedes cambiarlo después en Ajustes).
+                    Usa automáticamente el idioma de tu dispositivo o elige uno manualmente.
                   </p>
                 </div>
               </div>
@@ -6988,48 +7013,105 @@ export default function App() {
               </button>
             </div>
 
-            <div className="p-4 grid grid-cols-2 gap-2.5 max-h-[55vh] overflow-y-auto">
-              {APP_LANGUAGES.map((lang) => {
-                const selected = (appPreferences.language || 'es') === lang.id;
-                return (
-                  <button
-                    key={lang.id}
-                    type="button"
-                    onClick={() => handleUpdateAppPreferences({ language: lang.id })}
-                    className={`min-h-[56px] rounded-2xl p-3 border text-left flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98] ${
-                      selected
-                        ? 'bg-[#5865F2]/20 border-[#5865F2] shadow-[0_0_0_1px_rgba(88,101,242,0.4)]'
-                        : 'bg-[#1a1c25] hover:bg-[#212430] border-white/[0.08]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="text-xl leading-none shrink-0" aria-hidden="true">
-                        {lang.flag}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-white truncate">{lang.nativeName}</p>
-                        <p className="text-[11px] text-zinc-400 truncate">{lang.region}</p>
+            {(() => {
+              const isAuto = (appPreferences.languageMode ?? 'auto') === 'auto';
+              const deviceLang = detectDeviceLanguage();
+              const deviceLangOpt = getLanguageOption(deviceLang);
+              return (
+                <>
+                  <div className="p-4 space-y-3 max-h-[58vh] overflow-y-auto">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUpdateAppPreferences({
+                          languageMode: 'auto',
+                          language: deviceLang,
+                        })
+                      }
+                      className={`w-full rounded-2xl p-3.5 border text-left flex items-center justify-between gap-3 transition-all cursor-pointer active:scale-[0.985] ${
+                        isAuto
+                          ? 'bg-[#5865F2]/20 border-[#5865F2] shadow-[0_0_0_1px_rgba(88,101,242,0.4)]'
+                          : 'bg-[#1a1c25] hover:bg-[#212430] border-white/[0.08]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-2xl leading-none shrink-0" aria-hidden="true">
+                          {deviceLangOpt.flag}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-white truncate">
+                            Automático (Idioma del dispositivo)
+                          </p>
+                          <p className="text-[11px] text-zinc-400 truncate">
+                            Detectado: {deviceLangOpt.nativeName} · {deviceLangOpt.region}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    {selected && (
-                      <span className="w-5 h-5 rounded-full bg-[#5865F2] text-white flex items-center justify-center shrink-0">
-                        <Check className="w-3 h-3 stroke-[3]" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                      {isAuto && (
+                        <span className="w-5 h-5 rounded-full bg-[#5865F2] text-white flex items-center justify-center shrink-0">
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
 
-            <div className="p-4 pt-2 border-t border-white/[0.08] flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowLanguageSetupModal(false)}
-                className="w-full h-11 rounded-2xl bg-[#5865F2] hover:bg-[#4752C4] text-white font-display font-bold text-sm shadow-lg transition-all cursor-pointer active:scale-[0.99]"
-              >
-                Continuar con {APP_LANGUAGES.find((l) => l.id === (appPreferences.language || 'es'))?.nativeName || 'Español'}
-              </button>
-            </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {APP_LANGUAGES.map((lang) => {
+                        const selected = !isAuto && (appPreferences.language || 'es') === lang.id;
+                        return (
+                          <button
+                            key={lang.id}
+                            type="button"
+                            onClick={() =>
+                              handleUpdateAppPreferences({
+                                languageMode: 'manual',
+                                language: lang.id,
+                              })
+                            }
+                            className={`min-h-[56px] rounded-2xl p-3 border text-left flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+                              selected
+                                ? 'bg-[#5865F2]/20 border-[#5865F2] shadow-[0_0_0_1px_rgba(88,101,242,0.4)]'
+                                : 'bg-[#1a1c25] hover:bg-[#212430] border-white/[0.08]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="text-xl leading-none shrink-0" aria-hidden="true">
+                                {lang.flag}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-white truncate">
+                                  {lang.nativeName}
+                                </p>
+                                <p className="text-[11px] text-zinc-400 truncate">{lang.region}</p>
+                              </div>
+                            </div>
+                            {selected && (
+                              <span className="w-5 h-5 rounded-full bg-[#5865F2] text-white flex items-center justify-center shrink-0">
+                                <Check className="w-3 h-3 stroke-[3]" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="p-4 pt-2 border-t border-white/[0.08] flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowLanguageSetupModal(false)}
+                      className="w-full h-11 rounded-2xl bg-[#5865F2] hover:bg-[#4752C4] text-white font-display font-bold text-sm shadow-lg transition-all cursor-pointer active:scale-[0.99]"
+                    >
+                      {isAuto
+                        ? `Continuar en Automático (${deviceLangOpt.nativeName})`
+                        : `Continuar con ${
+                            APP_LANGUAGES.find((l) => l.id === (appPreferences.language || 'es'))
+                              ?.nativeName || 'Español'
+                          }`}
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}

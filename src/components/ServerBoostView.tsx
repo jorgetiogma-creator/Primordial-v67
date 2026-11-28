@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { Server, UserProfile } from '../types/discord';
+import { STUDIO_BANNERS } from '../data/discordData';
 import {
   GENERATED_ASSETS,
   OrbsCrystalIcon,
@@ -469,13 +470,13 @@ export const ServerBoostView: React.FC<ServerBoostViewProps> = ({
               <div className="w-[245px] shrink-0 rounded-2xl bg-[#111216] border border-white/10 p-4 space-y-3">
                 <div className="h-36 rounded-xl bg-[#070709] border border-white/10 overflow-hidden relative p-2 grid grid-cols-3 gap-1.5">
                   <div className="rounded-lg overflow-hidden relative border border-white/15">
-                    <SafeImage src={GENERATED_ASSETS.shopGojoArt} alt="" className="w-full h-full object-cover" />
+                    <SafeImage src={STUDIO_BANNERS.atelier} alt="" className="w-full h-full object-cover" />
                   </div>
                   <div className="rounded-lg overflow-hidden relative border border-white/15">
-                    <SafeImage src={GENERATED_ASSETS.shopCromaArt} alt="" className="w-full h-full object-cover" />
+                    <SafeImage src={STUDIO_BANNERS.kintsugi} alt="" className="w-full h-full object-cover" />
                   </div>
                   <div className="rounded-lg overflow-hidden relative border border-white/15">
-                    <SafeImage src={GENERATED_ASSETS.shopGrabadoJapones} alt="" className="w-full h-full object-cover" />
+                    <SafeImage src={STUDIO_BANNERS.sakura} alt="" className="w-full h-full object-cover" />
                   </div>
                 </div>
                 <div>
@@ -659,13 +660,13 @@ export const ServerBoostView: React.FC<ServerBoostViewProps> = ({
             <div className="rounded-2xl bg-[#111216] border border-white/10 overflow-hidden">
               <div className="h-36 bg-[#070709] relative flex items-center justify-center gap-4 overflow-hidden">
                 <SafeImage
-                  src={GENERATED_ASSETS.shopCromaArt}
+                  src={STUDIO_BANNERS.eclipse}
                   alt=""
-                  className="absolute inset-0 w-full h-full object-cover opacity-25 blur-xs"
+                  className="absolute inset-0 w-full h-full object-cover opacity-35 blur-xs"
                 />
                 <div className="relative z-10 w-16 h-16 rounded-full bg-gradient-to-br from-pink-500 to-fuchsia-600 p-0.5 shadow-[0_0_24px_rgba(244,114,182,0.55)] overflow-hidden">
                   <SafeImage
-                    src={GENERATED_ASSETS.shopMiyabiArt}
+                    src={STUDIO_BANNERS.sakura}
                     alt="Role Showcase"
                     className="w-full h-full rounded-full object-cover"
                   />

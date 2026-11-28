@@ -436,6 +436,10 @@ async function startServer() {
     res.json({ ok: true, model: MODEL_NAME });
   });
 
+  app.get(['/api/ai/server-assistant', '/api/ai/server-assistant/'], (_req, res) => {
+    res.json({ ok: true, endpoint: '/api/ai/server-assistant', method: 'POST', model: MODEL_NAME });
+  });
+
   app.post(['/api/ai/server-assistant', '/api/ai/server-assistant/'], async (req, res) => {
     req.setTimeout(MAX_REQUEST_TIMEOUT_MS);
     res.setTimeout(MAX_REQUEST_TIMEOUT_MS);

@@ -10,6 +10,7 @@ import {
   ProfileFrameId,
   Server,
 } from '../types/discord';
+import { STUDIO_BANNERS } from '../data/discordData';
 
 export const VerifiedBadge: React.FC<{ size?: 'sm' | 'md'; className?: string }> = ({
   size = 'sm',
@@ -68,12 +69,12 @@ export const GENERATED_ASSETS = {
   questExterminautsBanner: '/src/assets/images/quest_exterminauts_banner_1795298975841.jpg',
   aldeaRoleplayIcon: '/src/assets/images/game_aldea_roleplay_1795298975176.jpg',
   boostPerksShowcase: '/src/assets/images/boost_perks_showcase_1795298974887.jpg',
-  shopHeroAtelier: '/src/assets/images/shop_hero_atelier_1795814622635.jpg',
-  shopKintsugiGold: '/src/assets/images/shop_kintsugi_gold_1795814622164.jpg',
-  shopEclipseIndigo: '/src/assets/images/shop_eclipse_indigo_1795814622618.jpg',
-  shopCrimsonRonin: '/src/assets/images/shop_crimson_ronin_1795814622886.jpg',
-  shopSakuraSumi: '/src/assets/images/shop_sakura_sumi_1795814623202.jpg',
-  shopChronosPrism: '/src/assets/images/shop_chronos_prism_1795814623970.jpg',
+  shopHeroAtelier: STUDIO_BANNERS.atelier,
+  shopKintsugiGold: STUDIO_BANNERS.kintsugi,
+  shopEclipseIndigo: STUDIO_BANNERS.eclipse,
+  shopCrimsonRonin: STUDIO_BANNERS.carmesi,
+  shopSakuraSumi: STUDIO_BANNERS.sakura,
+  shopChronosPrism: STUDIO_BANNERS.chronos,
 };
 
 export const SafeImage: React.FC<{
@@ -213,7 +214,7 @@ export const CollectorAvatarCore: React.FC<{
     );
   }
 
-  if (variant === 'carmesi') {
+  if (variant === 'carmesi' || variant === 'studio-carmesi') {
     const ruby = accentColor || '#ef4444';
     return (
       <svg viewBox="0 0 100 100" className="w-full h-full">
@@ -221,6 +222,102 @@ export const CollectorAvatarCore: React.FC<{
         <path d="M22 76 L78 22" stroke={ruby} strokeWidth="3.2" strokeLinecap="round" />
         <path d="M28 82 L84 28" stroke="#fecaca" strokeWidth="1.2" strokeLinecap="round" opacity="0.65" />
         <polygon points="50,24 68,50 50,76 32,50" fill="none" stroke={ruby} strokeWidth="2" />
+      </svg>
+    );
+  }
+
+  if (variant === 'studio-oled') {
+    const tone = accentColor || '#f4f4f5';
+    return (
+      <svg viewBox="0 0 100 100" className="w-full h-full">
+        <rect width="100" height="100" fill="#070709" />
+        <circle cx="50" cy="50" r="24" fill="none" stroke={tone} strokeWidth="2" opacity="0.9" />
+        <circle cx="50" cy="50" r="6" fill={tone} />
+      </svg>
+    );
+  }
+
+  if (variant === 'studio-dusk') {
+    const tone = accentColor || '#818cf8';
+    return (
+      <svg viewBox="0 0 100 100" className="w-full h-full">
+        <defs>
+          <linearGradient id="std-dusk" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#312e81" />
+            <stop offset="100%" stopColor="#090a12" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" fill="url(#std-dusk)" />
+        <circle cx="50" cy="50" r="22" fill="none" stroke={tone} strokeWidth="2" />
+        <circle cx="50" cy="50" r="8" fill="#c7d2fe" opacity="0.9" />
+      </svg>
+    );
+  }
+
+  if (variant === 'studio-titanio' || variant === 'studio-platino') {
+    const tone = accentColor || '#e2e8f0';
+    return (
+      <svg viewBox="0 0 100 100" className="w-full h-full">
+        <defs>
+          <linearGradient id="std-plat" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#334155" />
+            <stop offset="100%" stopColor="#090b10" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" fill="url(#std-plat)" />
+        <rect x="28" y="28" width="44" height="44" rx="12" fill="none" stroke={tone} strokeWidth="2" opacity="0.85" />
+        <circle cx="50" cy="50" r="6" fill={tone} />
+      </svg>
+    );
+  }
+
+  if (variant === 'studio-zafiro') {
+    const tone = accentColor || '#38bdf8';
+    return (
+      <svg viewBox="0 0 100 100" className="w-full h-full">
+        <defs>
+          <linearGradient id="std-zaf" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#0c2a4d" />
+            <stop offset="100%" stopColor="#050b14" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" fill="url(#std-zaf)" />
+        <polygon points="50,24 72,50 50,76 28,50" fill="none" stroke={tone} strokeWidth="2" />
+        <circle cx="50" cy="50" r="6" fill="#bae6fd" />
+      </svg>
+    );
+  }
+
+  if (variant === 'studio-esmeralda') {
+    const tone = accentColor || '#34d399';
+    return (
+      <svg viewBox="0 0 100 100" className="w-full h-full">
+        <defs>
+          <linearGradient id="std-esm" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#062c22" />
+            <stop offset="100%" stopColor="#040c09" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" fill="url(#std-esm)" />
+        <rect x="31" y="31" width="38" height="38" rx="8" transform="rotate(45 50 50)" fill="none" stroke={tone} strokeWidth="2" />
+        <circle cx="50" cy="50" r="6" fill="#a7f3d0" />
+      </svg>
+    );
+  }
+
+  if (variant === 'studio-arena') {
+    const tone = accentColor || '#fbbf24';
+    return (
+      <svg viewBox="0 0 100 100" className="w-full h-full">
+        <defs>
+          <linearGradient id="std-arn" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#2e2318" />
+            <stop offset="100%" stopColor="#120e0b" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" fill="url(#std-arn)" />
+        <circle cx="50" cy="50" r="24" fill="none" stroke={tone} strokeWidth="2" opacity="0.85" />
+        <circle cx="50" cy="50" r="7" fill="#fde68a" />
       </svg>
     );
   }
@@ -927,7 +1024,69 @@ export const AvatarDecorationRing: React.FC<{
     );
   }
 
+  /* 13. Halo Minimalista Blanco */
+  if (decoration === 'halo-minimal') {
+    const tone = accentColor || '#ffffff';
+    return (
+      <div className="absolute -inset-[18%] w-[136%] h-[136%] pointer-events-none z-10">
+        <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
+          <circle cx="60" cy="60" r="50" fill="none" stroke={tone} strokeWidth="2.4" opacity="0.92" />
+          <circle cx="60" cy="60" r="54" fill="none" stroke={tone} strokeWidth="0.9" opacity="0.35" />
+        </svg>
+      </div>
+    );
+  }
 
+  /* 14. Anillo Platino Pulido */
+  if (decoration === 'anillo-platino') {
+    const tone = accentColor || '#e2e8f0';
+    return (
+      <div className="absolute -inset-[20%] w-[140%] h-[140%] pointer-events-none z-10">
+        <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
+          <defs>
+            <linearGradient id="plat-ring-g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="50%" stopColor={tone} />
+              <stop offset="100%" stopColor="#475569" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="url(#plat-ring-g)" strokeWidth="3.2" />
+          <circle cx="60" cy="10" r="2.6" fill="#ffffff" />
+          <circle cx="60" cy="110" r="2.6" fill={tone} />
+        </svg>
+      </div>
+    );
+  }
+
+  /* 15. Corte Esmeralda Fino */
+  if (decoration === 'corte-esmeralda') {
+    const tone = accentColor || '#34d399';
+    return (
+      <div className="absolute -inset-[20%] w-[140%] h-[140%] pointer-events-none z-10">
+        <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
+          <circle cx="60" cy="60" r="50" fill="none" stroke={tone} strokeWidth="2.6" />
+          <circle cx="60" cy="60" r="54" fill="none" stroke="#a7f3d0" strokeWidth="1" strokeDasharray="16 8" opacity="0.7" />
+          <polygon points="60,6 64,11 60,16 56,11" fill="#a7f3d0" />
+        </svg>
+      </div>
+    );
+  }
+
+  /* 16. Órbita Primordial Blurple */
+  if (decoration === 'orbita-blurple') {
+    const tone = accentColor || '#5865F2';
+    return (
+      <div className="absolute -inset-[21%] w-[142%] h-[142%] pointer-events-none z-10">
+        <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
+          <circle cx="60" cy="60" r="50" fill="none" stroke={tone} strokeWidth="3" />
+          <g className="anim-spin-slow" style={{ transformOrigin: '60px 60px' }}>
+            <circle cx="60" cy="60" r="54.5" fill="none" stroke="#a5b4fc" strokeWidth="1.2" strokeDasharray="24 12" />
+            <circle cx="60" cy="5.5" r="3" fill="#ffffff" stroke={tone} strokeWidth="1.2" />
+          </g>
+        </svg>
+      </div>
+    );
+  }
 
   /* 35. Exclusivo de Nitro (nitro-disco, nitro-auris, nitro-chip) */
   if (decoration === 'nitro-disco') {
@@ -1341,6 +1500,51 @@ export const ProfileFrameArtwork: React.FC<{
     );
   }
 
+  /* 14. Platino Fino — Minimalist Brushed Platinum Rim */
+  if (frame === 'platino-fino') {
+    const tone = accentColor || '#e2e8f0';
+    return (
+      <div className="absolute -inset-2 pointer-events-none z-20 overflow-visible">
+        <div
+          className="w-full h-full rounded-2xl border border-slate-300/65 ring-1 ring-inset ring-white/15"
+          style={{ boxShadow: '0 0 22px rgba(226,232,240,0.14)' }}
+        />
+        <FrameCornerSet color={tone} secondary="#64748b" variant="chamfer" />
+        <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-14 h-[2px] rounded-full bg-slate-200/80" />
+      </div>
+    );
+  }
+
+  /* 15. Zafiro Minimal — Clean Sapphire Edge */
+  if (frame === 'zafiro-minimal') {
+    const tone = accentColor || '#38bdf8';
+    return (
+      <div className="absolute -inset-2 pointer-events-none z-20 overflow-visible">
+        <div
+          className="w-full h-full rounded-2xl border border-sky-400/70 ring-1 ring-inset ring-sky-200/15"
+          style={{ boxShadow: '0 0 24px rgba(56,189,248,0.2)' }}
+        />
+        <FrameCornerSet color={tone} secondary="#bae6fd" variant="prism" />
+        <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-16 h-[2.5px] rounded-full bg-sky-400/85" />
+      </div>
+    );
+  }
+
+  /* 16. Bronce Cepillado — Warm Brushed Bronze Architectural Rim */
+  if (frame === 'bronce-cepillado') {
+    const tone = accentColor || '#d97706';
+    return (
+      <div className="absolute -inset-2 pointer-events-none z-20 overflow-visible">
+        <div
+          className="w-full h-full rounded-2xl border border-amber-500/70 ring-1 ring-inset ring-amber-200/15"
+          style={{ boxShadow: '0 0 24px rgba(217,119,6,0.22)' }}
+        />
+        <FrameCornerSet color={tone} secondary="#fde68a" variant="chamfer" />
+        <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-14 h-[2.5px] rounded-full bg-amber-400/85" />
+      </div>
+    );
+  }
+
   return null;
 };
 
@@ -1582,91 +1786,110 @@ export const getNameplateArtworkUrl = (nameplate: NameplateId): string | null =>
   switch (nameplate) {
     case 'kintsugi-oro':
     case 'kintsugi-basalto':
-      return GENERATED_ASSETS.shopKintsugiGold;
+      return STUDIO_BANNERS.kintsugi;
     case 'eclipse-plata':
     case 'eclipse-nebula':
-      return GENERATED_ASSETS.shopEclipseIndigo;
+      return STUDIO_BANNERS.eclipse;
     case 'sakura-tinta':
     case 'sakura-niebla':
-      return GENERATED_ASSETS.shopSakuraSumi;
+      return STUDIO_BANNERS.sakura;
     case 'chronos-titanio':
-      return GENERATED_ASSETS.shopChronosPrism;
+      return STUDIO_BANNERS.chronos;
     case 'carmesi-seda':
-      return GENERATED_ASSETS.shopCrimsonRonin;
+      return STUDIO_BANNERS.carmesi;
     case 'obsidiana-onix':
     case 'amatista-real':
-      return GENERATED_ASSETS.shopHeroAtelier;
+      return STUDIO_BANNERS.atelier;
+    case 'negro-puro':
+      return STUDIO_BANNERS.oled;
+    case 'zafiro-minimal':
+      return STUDIO_BANNERS.zafiro;
+    case 'esmeralda-mate':
+      return STUDIO_BANNERS.esmeralda;
+    case 'plata-suiza':
+      return STUDIO_BANNERS.platino;
     default:
       return null;
   }
 };
 
-/* Full seamless painted background strip for Collector Nameplates */
+/* Full seamless studio gradient strip for Collector Nameplates */
 export const NameplateStripBackground: React.FC<{
   nameplate: NameplateId;
   accentColor?: string;
 }> = ({ nameplate, accentColor }) => {
   if (nameplate === 'none') return null;
-  const artUrl = getNameplateArtworkUrl(nameplate);
 
-  if (artUrl) {
-    const isLightWash = nameplate === 'sakura-niebla';
-    const needsCropScale =
-      artUrl === GENERATED_ASSETS.shopEclipseIndigo || artUrl === GENERATED_ASSETS.shopSakuraSumi;
-    const isBasalt = nameplate === 'kintsugi-basalto';
-    const isNebula = nameplate === 'eclipse-nebula';
-    const isAmethyst = nameplate === 'amatista-real';
+  const paletteMap: Record<Exclude<NameplateId, 'none'>, { bg: string; highlight: string }> = {
+    'kintsugi-oro': {
+      bg: 'linear-gradient(90deg, #13110e 0%, #2b210b 52%, #b45309 100%)',
+      highlight: accentColor || 'rgba(251, 191, 36, 0.36)',
+    },
+    'kintsugi-basalto': {
+      bg: 'linear-gradient(90deg, #101012 0%, #26221b 55%, #5c4b23 100%)',
+      highlight: accentColor || 'rgba(253, 230, 138, 0.25)',
+    },
+    'eclipse-plata': {
+      bg: 'linear-gradient(90deg, #0b0e1c 0%, #1a224d 55%, #4338ca 100%)',
+      highlight: accentColor || 'rgba(165, 180, 252, 0.34)',
+    },
+    'eclipse-nebula': {
+      bg: 'linear-gradient(90deg, #0e0a1d 0%, #2b1654 55%, #6d28d9 100%)',
+      highlight: accentColor || 'rgba(192, 132, 252, 0.36)',
+    },
+    'sakura-tinta': {
+      bg: 'linear-gradient(90deg, #130c14 0%, #34162b 58%, #9d174d 100%)',
+      highlight: accentColor || 'rgba(244, 114, 182, 0.32)',
+    },
+    'sakura-niebla': {
+      bg: 'linear-gradient(90deg, #fdf2f8 0%, #fbcfe8 55%, #f472b6 100%)',
+      highlight: accentColor || 'rgba(255, 255, 255, 0.55)',
+    },
+    'chronos-titanio': {
+      bg: 'linear-gradient(90deg, #0a1018 0%, #112a3e 55%, #0284c7 100%)',
+      highlight: accentColor || 'rgba(56, 189, 248, 0.36)',
+    },
+    'carmesi-seda': {
+      bg: 'linear-gradient(90deg, #13070a 0%, #3d0c18 55%, #be123c 100%)',
+      highlight: accentColor || 'rgba(251, 113, 133, 0.34)',
+    },
+    'obsidiana-onix': {
+      bg: 'linear-gradient(90deg, #09090c 0%, #18181f 55%, #27272f 100%)',
+      highlight: accentColor || 'rgba(228, 228, 231, 0.2)',
+    },
+    'amatista-real': {
+      bg: 'linear-gradient(90deg, #110b1c 0%, #2e1754 55%, #7e22ce 100%)',
+      highlight: accentColor || 'rgba(192, 132, 252, 0.32)',
+    },
+    'negro-puro': {
+      bg: 'linear-gradient(90deg, #040406 0%, #0d0d12 60%, #16161d 100%)',
+      highlight: accentColor || 'rgba(255, 255, 255, 0.16)',
+    },
+    'zafiro-minimal': {
+      bg: 'linear-gradient(90deg, #061224 0%, #0c2a4d 58%, #0284c7 100%)',
+      highlight: accentColor || 'rgba(56, 189, 248, 0.3)',
+    },
+    'esmeralda-mate': {
+      bg: 'linear-gradient(90deg, #05140f 0%, #063024 58%, #059669 100%)',
+      highlight: accentColor || 'rgba(52, 211, 153, 0.3)',
+    },
+    'plata-suiza': {
+      bg: 'linear-gradient(90deg, #0f172a 0%, #334155 58%, #64748b 100%)',
+      highlight: accentColor || 'rgba(226, 232, 240, 0.32)',
+    },
+  };
 
-    const filterStyle = isBasalt
-      ? 'saturate(0.7) contrast(1.14) brightness(0.88)'
-      : isNebula
-      ? 'hue-rotate(32deg) saturate(1.28) contrast(1.06)'
-      : isAmethyst
-      ? 'hue-rotate(25deg) saturate(1.22)'
-      : accentColor
-      ? 'saturate(1.16) contrast(1.05)'
-      : 'saturate(1.1) contrast(1.04)';
-
-    return (
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <img
-          src={artUrl}
-          alt=""
-          referrerPolicy="no-referrer"
-          className={`absolute right-0 inset-y-0 w-full h-full object-cover object-center transition-all duration-300 ${
-            needsCropScale ? 'scale-[1.14]' : ''
-          }`}
-          style={{
-            filter: filterStyle,
-            WebkitMaskImage: isLightWash
-              ? 'linear-gradient(90deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.88) 44%, black 78%)'
-              : 'linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.72) 40%, black 75%)',
-            maskImage: isLightWash
-              ? 'linear-gradient(90deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.88) 44%, black 78%)'
-              : 'linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.72) 40%, black 75%)',
-          }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background: isLightWash
-              ? 'linear-gradient(90deg, rgba(252,235,240,0.76) 0%, rgba(252,235,240,0.34) 44%, transparent 82%)'
-              : 'linear-gradient(90deg, rgba(9,10,14,0.88) 0%, rgba(9,10,14,0.46) 46%, transparent 86%)',
-          }}
-        />
-        <div className="absolute inset-x-0 top-0 h-[1px] bg-white/20" />
-      </div>
-    );
-  }
+  const spec = paletteMap[nameplate] || {
+    bg: 'linear-gradient(90deg, rgba(12,13,18,0.92) 0%, rgba(99,102,241,0.28) 55%, rgba(236,72,153,0.22) 100%)',
+    highlight: 'rgba(255,255,255,0.2)',
+  };
 
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      <div className="w-full h-full" style={{ background: spec.bg }} />
       <div
-        className="w-full h-full"
-        style={{
-          background:
-            'linear-gradient(90deg, rgba(12,13,18,0.92) 0%, rgba(99,102,241,0.28) 55%, rgba(236,72,153,0.22) 100%)',
-        }}
+        className="absolute inset-y-0 right-0 w-1/2 opacity-60"
+        style={{ background: `radial-gradient(circle at 85% 50%, ${spec.highlight}, transparent 70%)` }}
       />
       <div className="absolute inset-x-0 top-0 h-[1px] bg-white/20" />
     </div>
@@ -1711,7 +1934,7 @@ export const NameplateRowDecor: React.FC<{ nameplate: NameplateId }> = ({ namepl
     );
   }
 
-  if (nameplate === 'chronos-titanio') {
+  if (nameplate === 'chronos-titanio' || nameplate === 'zafiro-minimal') {
     return (
       <svg viewBox="0 0 36 32" className="w-8 h-7 shrink-0 z-10 anim-holo-glow">
         <polygon points="18,5 28,16 18,27 8,16" fill="#08121f" stroke="#38bdf8" strokeWidth="1.8" />
@@ -1735,6 +1958,33 @@ export const NameplateRowDecor: React.FC<{ nameplate: NameplateId }> = ({ namepl
       <svg viewBox="0 0 36 32" className="w-8 h-7 shrink-0 z-10 anim-twinkle">
         <polygon points="18,6 26,16 18,26 10,16" fill="#1e1033" stroke="#c084fc" strokeWidth="1.7" />
         <circle cx="18" cy="16" r="2.6" fill="#f3e8ff" />
+      </svg>
+    );
+  }
+
+  if (nameplate === 'esmeralda-mate') {
+    return (
+      <svg viewBox="0 0 36 32" className="w-8 h-7 shrink-0 z-10">
+        <rect x="11" y="9" width="14" height="14" rx="3" transform="rotate(45 18 16)" fill="#062c22" stroke="#34d399" strokeWidth="1.6" />
+        <circle cx="18" cy="16" r="2.4" fill="#a7f3d0" />
+      </svg>
+    );
+  }
+
+  if (nameplate === 'plata-suiza') {
+    return (
+      <svg viewBox="0 0 36 32" className="w-8 h-7 shrink-0 z-10">
+        <circle cx="18" cy="16" r="9" fill="#1e293b" stroke="#e2e8f0" strokeWidth="1.6" />
+        <circle cx="18" cy="16" r="3" fill="#f8fafc" />
+      </svg>
+    );
+  }
+
+  if (nameplate === 'negro-puro') {
+    return (
+      <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0 z-10">
+        <circle cx="16" cy="16" r="8" fill="#09090c" stroke="#71717a" strokeWidth="1.4" />
+        <circle cx="16" cy="16" r="2.2" fill="#e4e4e7" />
       </svg>
     );
   }
@@ -1779,57 +2029,67 @@ export const PROFILE_EFFECT_META: Record<
     title: 'KINTSUGI LÍQUIDO',
     primary: '#fbbf24',
     secondary: '#fef08a',
-    artUrl: GENERATED_ASSETS.shopKintsugiGold,
     particles: 'sparks',
   },
   'eclipse-corona': {
     title: 'CORONA DEL ECLIPSE',
     primary: '#818cf8',
     secondary: '#c084fc',
-    artUrl: GENERATED_ASSETS.shopEclipseIndigo,
     particles: 'sparks',
   },
   'sakura-sumi': {
     title: 'PÉTALOS SUMI-E',
     primary: '#f472b6',
     secondary: '#fbcfe8',
-    artUrl: GENERATED_ASSETS.shopSakuraSumi,
     particles: 'petals',
   },
   'chronos-refraccion': {
     title: 'REFRACCIÓN CHRONOS',
     primary: '#38bdf8',
     secondary: '#bae6fd',
-    artUrl: GENERATED_ASSETS.shopChronosPrism,
     particles: 'lightning',
   },
   'carmesi-brasas': {
     title: 'FILO Y BRASAS',
     primary: '#f43f5e',
     secondary: '#fb923c',
-    artUrl: GENERATED_ASSETS.shopCrimsonRonin,
     particles: 'slashes',
   },
   'aurora-violeta': {
     title: 'AURORA PRIMORDIAL',
     primary: '#c084fc',
     secondary: '#f472b6',
-    artUrl: GENERATED_ASSETS.shopHeroAtelier,
     particles: 'sparks',
   },
   'obsidiana-prisma': {
     title: 'PRISMA DE OBSIDIANA',
     primary: '#e4e4e7',
     secondary: '#71717a',
-    artUrl: GENERATED_ASSETS.shopHeroAtelier,
     particles: 'cyber',
   },
   'brisa-jade': {
     title: 'BRISA DE JADE',
     primary: '#34d399',
     secondary: '#a7f3d0',
-    artUrl: GENERATED_ASSETS.shopSakuraSumi,
     particles: 'petals',
+  },
+  'lluvia-estelar': {
+    title: 'LLUVIA ESTELAR',
+    primary: '#e2e8f0',
+    secondary: '#818cf8',
+    particles: 'sparks',
+  },
+  'pulso-blurple': {
+    title: 'PULSO BLURPLE',
+    primary: '#5865F2',
+    secondary: '#c7d2fe',
+    particles: 'cyber',
+  },
+  'destello-platino': {
+    title: 'DESTELLO PLATINO',
+    primary: '#f8fafc',
+    secondary: '#94a3b8',
+    particles: 'sparks',
   },
 };
 

@@ -21,6 +21,7 @@ import {
   PrimordialAppIcon,
   SafeImage,
 } from './DiscordArt';
+import { STUDIO_BANNERS } from '../data/discordData';
 
 interface QuestsViewProps {
   user: UserProfile;
@@ -253,7 +254,7 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
           <div className="relative">
             <div className="h-56 w-full relative overflow-hidden bg-[#120b22]">
               <SafeImage
-                src={GENERATED_ASSETS.shopCelestialMoonArt}
+                src={STUDIO_BANNERS.atelier}
                 alt="Primordial Morado"
                 fallbackGradient="from-[#1e113a] via-[#120b22] to-[#090612]"
                 className="w-full h-full object-cover opacity-75"

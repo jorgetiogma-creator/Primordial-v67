@@ -483,7 +483,9 @@ export const AiServerAssistantView: React.FC<AiServerAssistantViewProps> = ({
     setIsGenerating(true);
 
     try {
-      const response = await fetch('/api/ai/server-assistant', {
+      const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+      const aiEndpoint = `${rawApiBase}/api/ai/server-assistant`;
+      const response = await fetch(aiEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
@@ -537,7 +539,7 @@ export const AiServerAssistantView: React.FC<AiServerAssistantViewProps> = ({
       if (!data) {
         if (response.status === 405) {
           throw new Error(
-            'El servidor respondió HTTP 405 (método no permitido) en /api/ai/server-assistant. Verifica que la app esté ejecutándose con el servidor Node (`server.ts`) y no como archivos estáticos. No se descontaron créditos.'
+            'El endpoint /api/ai/server-assistant devolvió HTTP 405 porque esta vista se cargó como archivos estáticos sin backend conectado. Si usas la app móvil APK o hosting estático, configura VITE_API_BASE_URL o abre la versión con servidor activo. No se descontaron créditos.'
           );
         }
         throw new Error(

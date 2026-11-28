@@ -98,6 +98,10 @@ const BANNER_PRESETS = ['#C41212', '#5865F2', '#10b981', '#dc2626', '#f59e0b', '
 
 const DECORATION_OPTIONS: { id: DecorationId; label: string }[] = [
   { id: 'none', label: 'Ninguno' },
+  { id: 'halo-minimal', label: 'Halo Minimal Blanco' },
+  { id: 'anillo-platino', label: 'Anillo Platino' },
+  { id: 'corte-esmeralda', label: 'Corte Esmeralda' },
+  { id: 'orbita-blurple', label: 'Órbita Blurple' },
   { id: 'kintsugi-corona', label: 'Corona Kintsugi' },
   { id: 'kintsugi-sello', label: 'Sello Imperial' },
   { id: 'eclipse-corona', label: 'Halo Eclipse' },
@@ -117,6 +121,9 @@ const DECORATION_OPTIONS: { id: DecorationId; label: string }[] = [
 
 const PROFILE_EFFECT_OPTIONS: { id: ProfileEffectId; label: string; desc: string }[] = [
   { id: 'none', label: 'Ninguno', desc: 'Sin efecto animado' },
+  { id: 'lluvia-estelar', label: 'Lluvia Estelar Minimal', desc: 'Chispas limpias plateadas e índigo' },
+  { id: 'pulso-blurple', label: 'Pulso Blurple Limpio', desc: 'Reflejos limpios en azul Primordial' },
+  { id: 'destello-platino', label: 'Destello Platino', desc: 'Brillos sutiles en plata y pizarra' },
   { id: 'kintsugi-oro', label: 'Polvo de Oro Kintsugi', desc: 'Hilos dorados imperiales y polvo metálico' },
   { id: 'eclipse-corona', label: 'Corona de Eclipse', desc: 'Aura astral índigo y destellos lunares' },
   { id: 'sakura-sumi', label: 'Pétalos Sakura Sumi', desc: 'Tinta japonesa con pétalos flotantes' },
@@ -137,6 +144,24 @@ const PROFILE_FRAME_OPTIONS: {
   ornate?: boolean;
 }[] = [
   { id: 'none', label: 'Ninguno', borderClass: '' },
+  {
+    id: 'platino-fino',
+    label: 'Platino Fino',
+    borderClass: 'ring-1 ring-slate-300/60 shadow-[0_0_22px_rgba(226,232,240,0.16)]',
+    ornate: true,
+  },
+  {
+    id: 'zafiro-minimal',
+    label: 'Zafiro Minimal',
+    borderClass: 'ring-1 ring-sky-400/65 shadow-[0_0_22px_rgba(56,189,248,0.2)]',
+    ornate: true,
+  },
+  {
+    id: 'bronce-cepillado',
+    label: 'Bronce Cepillado',
+    borderClass: 'ring-1 ring-amber-500/65 shadow-[0_0_22px_rgba(217,119,6,0.2)]',
+    ornate: true,
+  },
   {
     id: 'kintsugi-imperial',
     label: 'Kintsugi Imperial',
@@ -214,6 +239,10 @@ const PROFILE_FRAME_OPTIONS: {
 
 const NAMEPLATE_OPTIONS: { id: NameplateId; label: string; gradient?: string }[] = [
   { id: 'none', label: 'Ninguno' },
+  { id: 'negro-puro', label: 'Negro Puro OLED', gradient: 'from-zinc-900 to-black' },
+  { id: 'zafiro-minimal', label: 'Zafiro Minimal', gradient: 'from-sky-600/35 to-slate-950/90' },
+  { id: 'esmeralda-mate', label: 'Esmeralda Mate', gradient: 'from-emerald-600/35 to-zinc-950/90' },
+  { id: 'plata-suiza', label: 'Plata Suiza', gradient: 'from-slate-400/35 to-slate-950/90' },
   { id: 'kintsugi-oro', label: 'Kintsugi Oro', gradient: 'from-amber-500/35 to-stone-950/90' },
   { id: 'kintsugi-basalto', label: 'Basalto Dorado', gradient: 'from-yellow-600/30 to-zinc-950/90' },
   { id: 'eclipse-plata', label: 'Eclipse Plata', gradient: 'from-indigo-500/35 to-slate-950/90' },

@@ -53,6 +53,7 @@ import {
 } from '../types/discord';
 import { BadgeArtwork, isBadgeUnlocked } from './BadgesView';
 import { NameplateStripBackground, UserAvatar, VerifiedBadge } from './DiscordArt';
+import { STUDIO_BANNERS } from '../data/discordData';
 import { BoostGemIcon } from './ServerBoostView';
 import { getDisplayNameTextPresentation } from '../utils/displayNameStyle';
 import {
@@ -168,17 +169,17 @@ const BUILTIN_STICKERS: { id: string; name: string; emoji: string; bg: string }[
 ];
 
 const SAMPLE_CHAT_PHOTOS = [
-  { label: 'Atelier', url: '/src/assets/images/shop_hero_atelier_1795814622635.jpg' },
-  { label: 'Kintsugi', url: '/src/assets/images/shop_kintsugi_gold_1795814622164.jpg' },
-  { label: 'Eclipse', url: '/src/assets/images/shop_eclipse_indigo_1795814622618.jpg' },
-  { label: 'Chronos', url: '/src/assets/images/shop_chronos_prism_1795814623970.jpg' },
+  { label: 'Atelier', url: STUDIO_BANNERS.atelier },
+  { label: 'Kintsugi', url: STUDIO_BANNERS.kintsugi },
+  { label: 'Eclipse', url: STUDIO_BANNERS.eclipse },
+  { label: 'Chronos', url: STUDIO_BANNERS.chronos },
 ];
 
 const BUILTIN_GIFS: { id: string; name: string; emoji: string; imageUrl: string }[] = [
-  { id: 'gif-atelier', name: 'Atelier Noir', emoji: '✨', imageUrl: '/src/assets/images/shop_hero_atelier_1795814622635.jpg' },
-  { id: 'gif-kintsugi', name: 'Kintsugi Dorado', emoji: '🏺', imageUrl: '/src/assets/images/shop_kintsugi_gold_1795814622164.jpg' },
-  { id: 'gif-sakura', name: 'Sakura Sumi', emoji: '🌸', imageUrl: '/src/assets/images/shop_sakura_sumi_1795814623202.jpg' },
-  { id: 'gif-carmesi', name: 'Carmesí Ronin', emoji: '⚔️', imageUrl: '/src/assets/images/shop_crimson_ronin_1795814622886.jpg' },
+  { id: 'gif-atelier', name: 'Atelier Noir', emoji: '✨', imageUrl: STUDIO_BANNERS.atelier },
+  { id: 'gif-kintsugi', name: 'Kintsugi Dorado', emoji: '🏺', imageUrl: STUDIO_BANNERS.kintsugi },
+  { id: 'gif-sakura', name: 'Sakura Sumi', emoji: '🌸', imageUrl: STUDIO_BANNERS.sakura },
+  { id: 'gif-carmesi', name: 'Carmesí Ronin', emoji: '⚔️', imageUrl: STUDIO_BANNERS.carmesi },
 ];
 
 const SLASH_COMMANDS: {

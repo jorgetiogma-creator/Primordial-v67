@@ -51,6 +51,7 @@ import {
   UserProfile,
 } from '../types/discord';
 import { PrimordialAppIcon, ServerIconArt, UserAvatar } from './DiscordArt';
+import { STUDIO_BANNERS } from '../data/discordData';
 import { BoostGemIcon } from './ServerBoostView';
 import { getServerPermissions } from '../utils/ownerAccess';
 
@@ -100,12 +101,12 @@ const ADMIN_ONLY_SECTIONS = new Set<ServerSettingsSection>([
 ]);
 
 const BANNER_PRESETS = [
-  { id: 'atelier', name: 'Atelier Noir', url: '/src/assets/images/shop_hero_atelier_1795814622635.jpg' },
-  { id: 'kintsugi', name: 'Kintsugi Imperial', url: '/src/assets/images/shop_kintsugi_gold_1795814622164.jpg' },
-  { id: 'eclipse', name: 'Eclipse Índigo', url: '/src/assets/images/shop_eclipse_indigo_1795814622618.jpg' },
-  { id: 'sakura', name: 'Sakura Sumi-e', url: '/src/assets/images/shop_sakura_sumi_1795814623202.jpg' },
-  { id: 'carmesi', name: 'Carmesí Damasco', url: '/src/assets/images/shop_crimson_ronin_1795814622886.jpg' },
-  { id: 'chronos', name: 'Chronos Prisma', url: '/src/assets/images/shop_chronos_prism_1795814623970.jpg' },
+  { id: 'atelier', name: 'Violeta Oscuro', url: STUDIO_BANNERS.atelier },
+  { id: 'kintsugi', name: 'Ámbar Ónix', url: STUDIO_BANNERS.kintsugi },
+  { id: 'eclipse', name: 'Azul Medianoche', url: STUDIO_BANNERS.eclipse },
+  { id: 'sakura', name: 'Rosa Satinado', url: STUDIO_BANNERS.sakura },
+  { id: 'carmesi', name: 'Carmesí Satinado', url: STUDIO_BANNERS.carmesi },
+  { id: 'chronos', name: 'Acero & Cian', url: STUDIO_BANNERS.chronos },
 ];
 
 const CHAT_THEMES: { id: ServerChatTheme; label: string; preview: string }[] = [

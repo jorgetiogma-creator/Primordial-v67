@@ -110,6 +110,10 @@ export type DecorationId =
   | 'carmesi-brasas'
   | 'obsidiana-real'
   | 'amethyst-orb'
+  | 'halo-minimal'
+  | 'anillo-platino'
+  | 'corte-esmeralda'
+  | 'orbita-blurple'
   | 'nitro-disco'
   | 'nitro-auris'
   | 'nitro-chip';
@@ -125,7 +129,11 @@ export type NameplateId =
   | 'chronos-titanio'
   | 'carmesi-seda'
   | 'obsidiana-onix'
-  | 'amatista-real';
+  | 'amatista-real'
+  | 'negro-puro'
+  | 'zafiro-minimal'
+  | 'esmeralda-mate'
+  | 'plata-suiza';
 
 export type BadgeId =
   | 'hypesquad'
@@ -182,7 +190,10 @@ export type ProfileEffectId =
   | 'carmesi-brasas'
   | 'aurora-violeta'
   | 'obsidiana-prisma'
-  | 'brisa-jade';
+  | 'brisa-jade'
+  | 'lluvia-estelar'
+  | 'pulso-blurple'
+  | 'destello-platino';
 
 export type ProfileFrameId =
   | 'none'
@@ -198,7 +209,10 @@ export type ProfileFrameId =
   | 'carmesi-damasco'
   | 'obsidiana-real'
   | 'corona-lavanda'
-  | 'celosia-jade';
+  | 'celosia-jade'
+  | 'platino-fino'
+  | 'zafiro-minimal'
+  | 'bronce-cepillado';
 
 export type VoiceEntryEffectId =
   | 'none'
@@ -640,6 +654,14 @@ export interface ShopBundle {
     | 'sakura'
     | 'chronos'
     | 'carmesi'
+    | 'studio-oled'
+    | 'studio-dusk'
+    | 'studio-titanio'
+    | 'studio-zafiro'
+    | 'studio-esmeralda'
+    | 'studio-arena'
+    | 'studio-carmesi'
+    | 'studio-platino'
     | 'tema-cyber'
     | 'tema-emerald'
     | 'tema-crimson'

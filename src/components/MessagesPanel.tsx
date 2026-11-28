@@ -1659,7 +1659,97 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({
             );
           })}
 
-          {baseDms.length === 0 && (
+          {!searchQuery &&
+            activeContext.type === 'dm' &&
+            dmFilter === 'all' &&
+            baseDms.filter((d) => !d.isBot && !d.isGroup).length === 0 && (
+              <div className="text-center py-9 px-5 flex flex-col items-center">
+                {/* Crisp vector illustration: boombox + controller + clapperboard */}
+                <svg
+                  viewBox="0 0 220 132"
+                  className="w-48 h-28 mb-4 select-none drop-shadow-[0_14px_24px_rgba(88,101,242,0.22)]"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="dmBoomGrad" x1="16" y1="22" x2="108" y2="96" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#A855F7" />
+                      <stop offset="1" stopColor="#6D28D9" />
+                    </linearGradient>
+                    <linearGradient id="dmClapGrad" x1="130" y1="28" x2="205" y2="105" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#4F46E5" />
+                      <stop offset="1" stopColor="#2563EB" />
+                    </linearGradient>
+                    <linearGradient id="dmPadGrad" x1="65" y1="48" x2="152" y2="118" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#FFFFFF" />
+                      <stop offset="1" stopColor="#DDD6FE" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Soft glow shadow */}
+                  <ellipse cx="110" cy="118" rx="76" ry="8" fill="#090A10" fillOpacity="0.55" />
+
+                  {/* Boombox (left, tilted) */}
+                  <g transform="rotate(-11 58 64)">
+                    <rect x="24" y="22" width="52" height="12" rx="5" stroke="#7C3AED" strokeWidth="5" />
+                    <rect x="12" y="34" width="94" height="58" rx="12" fill="url(#dmBoomGrad)" stroke="#1E1B4B" strokeWidth="2.5" />
+                    <circle cx="35" cy="64" r="15" fill="#1E1B4B" stroke="#38BDF8" strokeWidth="2.5" />
+                    <circle cx="35" cy="64" r="6" fill="#38BDF8" />
+                    <circle cx="83" cy="64" r="15" fill="#1E1B4B" stroke="#38BDF8" strokeWidth="2.5" />
+                    <circle cx="83" cy="64" r="6" fill="#38BDF8" />
+                    <rect x="52" y="45" width="14" height="9" rx="3" fill="#1E1B4B" />
+                    <rect x="52" y="58" width="14" height="16" rx="3" fill="#C084FC" fillOpacity="0.4" />
+                  </g>
+
+                  {/* Clapperboard (right, tilted) */}
+                  <g transform="rotate(14 168 68)">
+                    <rect x="132" y="42" width="72" height="56" rx="10" fill="url(#dmClapGrad)" stroke="#172554" strokeWidth="2.5" />
+                    <rect x="130" y="26" width="76" height="14" rx="4" transform="rotate(-8 130 26)" fill="#6366F1" stroke="#172554" strokeWidth="2.2" />
+                    <path d="M142 26L150 38M158 24L166 36M174 22L182 34M190 20L198 32" stroke="#E0E7FF" strokeWidth="3" strokeLinecap="round" />
+                    <path d="M161 58L181 70L161 82V58Z" fill="#38BDF8" stroke="#172554" strokeWidth="2" strokeLinejoin="round" />
+                  </g>
+
+                  {/* Game Controller (front center) */}
+                  <g transform="rotate(-4 110 82)">
+                    <path
+                      d="M66 64C66 56 73 51 82 51H138C147 51 154 56 154 64L161 95C163 104 156 112 147 112C141 112 136 108 133 102L127 92H93L87 102C84 108 79 112 73 112C64 112 57 104 59 95L66 64Z"
+                      fill="url(#dmPadGrad)"
+                      stroke="#312E81"
+                      strokeWidth="2.5"
+                    />
+                    {/* D-pad */}
+                    <path d="M84 65V79M77 72H91" stroke="#4F46E5" strokeWidth="4.5" strokeLinecap="round" />
+                    {/* Face buttons */}
+                    <circle cx="136" cy="67" r="3.2" fill="#EC4899" />
+                    <circle cx="143" cy="73" r="3.2" fill="#3B82F6" />
+                    <circle cx="129" cy="73" r="3.2" fill="#22C55E" />
+                    <circle cx="136" cy="79" r="3.2" fill="#F59E0B" />
+                    {/* Analog sticks */}
+                    <circle cx="98" cy="83" r="6" fill="#312E81" />
+                    <circle cx="122" cy="83" r="6" fill="#312E81" />
+                  </g>
+                </svg>
+
+                <h3 className="font-display font-bold text-[19px] text-white tracking-tight">
+                  MD con superpoderes
+                </h3>
+                <p className="text-[13.5px] text-[var(--dc-text-muted)] mt-1.5 max-w-[260px] leading-snug">
+                  Invita a tus amigos para jugar, escuchar música juntos y mucho más.
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenFriends}
+                  className="mt-5 w-full max-w-[290px] h-11 rounded-full bg-[#5865F2] hover:bg-[#4752c4] active:scale-[0.985] text-white font-display font-bold text-[14px] inline-flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg shadow-[#5865F2]/25"
+                >
+                  <span>{t('messages.addFriends')}</span>
+                </button>
+              </div>
+            )}
+
+          {baseDms.length === 0 &&
+            (Boolean(searchQuery) ||
+              dmFilter !== 'all' ||
+              activeContext.type !== 'dm') && (
             <div className="text-center py-12 px-4 flex flex-col items-center">
               <div className="w-14 h-14 rounded-full bg-[var(--dc-bg-card)] flex items-center justify-center mb-3">
                 <Users className="w-7 h-7 text-[var(--dc-text-muted)] opacity-75" />
